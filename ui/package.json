@@ -1,0 +1,24 @@
+{
+  "name": "squadron-db-editor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild editor.js --bundle --minify --format=iife --target=es2020 --outfile=../panel/editor.js",
+    "check": "node split.check.mjs"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6",
+    "@codemirror/commands": "^6",
+    "@codemirror/lang-sql": "^6",
+    "@codemirror/language": "^6",
+    "@codemirror/lint": "^6",
+    "@codemirror/state": "^6",
+    "@codemirror/view": "^6",
+    "@lezer/highlight": "^1",
+    "codemirror": "^6",
+    "sql-formatter": "^15"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24"
+  }
+}

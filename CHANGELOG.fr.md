@@ -1,0 +1,47 @@
+## 0.4.0 · 2026-11-24
+
+- SQL Server et Oracle, avec leur pilote JDBC téléchargé à la première utilisation ; leurs lectures tournent dans une transaction toujours annulée.
+- Des paramètres `:nom` dans les requêtes : leurs valeurs sont demandées avant l’exécution et gardées par connexion.
+- Un tableau de bord du serveur par connexion : sessions, requêtes en cours, verrous, cache, taille et débits par seconde, actualisés toutes les quelques secondes.
+- Des dumps complets avec pg_dump ou mysqldump, celui du poste ou l’image Docker officielle de la version du serveur ; SQLite est copié avec VACUUM INTO.
+- La comparaison de schémas, avec le script qui rend l’autre schéma identique (les suppressions restent en commentaire).
+- Le transfert de tables entre deux bases, même de moteurs différents, en créant les tables absentes.
+- Un générateur de données : des lignes vraisemblables selon le nom et le type des colonnes, les clés étrangères prises parmi les lignes existantes.
+- Un éditeur visuel de requêtes : tables jointes par leurs clés étrangères, colonnes, agrégats, conditions et tri.
+- Les images stockées en binaire s’affichent dans le panneau Valeur, et un résultat de console tiré d’une seule table se modifie sur place.
+- Les colonnes sensibles sont masquées : mots de passe, jetons, secrets, clés, IBAN et numéros de carte d’après leur nom, et n’importe quelle colonne depuis son menu clic droit, retenu par connexion.
+- L’actualisation automatique d’une table ou d’un résultat de console, de 5 à 60 secondes, toujours en lecture seule ; elle attend pendant une saisie, une sélection de lignes ou des modifications en attente, et ne relance jamais une requête sur la production.
+
+## 0.3.0 · 2026-11-24
+
+- Connexion par Kubernetes : l’extension lance `kubectl port-forward` vers un service ou un pod à chaque requête, avec votre propre configuration.
+- Une barre de filtres sur les tables : WHERE et ORDER BY avec complétion des colonnes, lignes par page, première et dernière page, et Filtrer sur une cellule (=, <>, LIKE, IS NULL) ajouté au filtre en cours.
+- La base vérifie les requêtes de la console sans les exécuter : erreurs de syntaxe et noms inconnus soulignés, pendant la frappe ou avec Vérifier.
+- Les vues matérialisées se rafraîchissent depuis l’arbre, l’export marche sur les vues, et le DDL des tables partitionnées, des partitions et des vues matérialisées est complet.
+- Des réglages dans Squadron : couleurs des connexions, complétion, vérification des requêtes et lignes par page.
+- Les erreurs du moteur et de la base suivent la langue du système, anglais ou français.
+
+## 0.2.0 · 2026-11-24
+
+- Un véritable éditeur SQL : couleurs, complétion des tables et des colonnes, recherche, Maj+Alt+F pour formater, plusieurs consoles par connexion.
+- Exécutez la requête sous le curseur (Ctrl+Entrée) ou tout le script (Ctrl+Maj+Entrée), dans une transaction si vous le souhaitez, avec un onglet Sortie et un onglet par résultat.
+- Le plan d’une requête, et des requêtes toutes prêtes : sessions actives, verrous, tailles des tables, index inutilisés, paramètres du serveur.
+- Tables : triez d’un clic sur une colonne, filtrez par un WHERE, comptez les lignes, suivez une clé étrangère jusqu’à la ligne visée.
+- Modifiez les lignes sur place : une cellule, NULL, ajout, duplication ou suppression, puis validez le tout dans une transaction après avoir vu le SQL.
+- Copiez des lignes en TSV, CSV, JSON, Markdown ou SQL INSERT ; exportez un résultat ou une table entière dans un fichier, sans la limite de 1 000 lignes.
+- Importez un CSV dans une table, tout ou rien.
+- Un volet Valeur (JSON mis en forme) et une vue fiche, une ligne à la fois.
+- La structure avec les clés étrangères dans les deux sens, et le DDL des tables, vues, fonctions et procédures.
+- Un diagramme de chaque schéma, qui se copie en Mermaid.
+- Une couleur par connexion, sur ses onglets, dans l’arbre et derrière ses consoles ; la production prend le rouge quand vous la cochez.
+- Une option Lecture seule par connexion.
+- Clic droit sur une table pour générer SELECT, INSERT, UPDATE, DELETE, ALTER ou DROP dans la console.
+
+## 0.1.0 · 2026-11-20
+
+- Première version : les bases de données de chaque projet dans un panneau à côté de vos agents, PostgreSQL, MySQL, MariaDB et SQLite.
+- Connexions par tunnel SSH, avec votre `ssh`, sa configuration, vos clés et votre agent.
+- Un double-clic sur une table montre son contenu, page par page, et sa structure : colonnes, clés, index et clés étrangères.
+- Une console SQL par connexion : la requête sous le curseur avec Ctrl+Entrée, et son historique.
+- Une connexion de production demande avant chaque requête, lit en lecture seule, et veut son nom tapé avant une écriture.
+- Les mots de passe restent dans un fichier lisible par vous seul, au format `.pgpass`.

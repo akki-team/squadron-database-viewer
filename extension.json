@@ -1,0 +1,134 @@
+{
+  "id": "db",
+  "version": "0.4.0",
+  "api": 1,
+  "squadron": ">=0.56.0",
+  "name": {
+    "en": "Databases",
+    "fr": "Bases de données"
+  },
+  "description": {
+    "en": "The databases of each project next to your agents: PostgreSQL, MySQL/MariaDB, SQLite, SQL Server and Oracle, an SQL editor with completion, checking and :name parameters, tables to filter and edit, dashboards, dumps, schema comparison, transfers between databases, a data generator and a visual query builder, over SSH or Kubernetes, with production asking before each query",
+    "fr": "Les bases de données de chaque projet à côté de vos agents : PostgreSQL, MySQL/MariaDB, SQLite, SQL Server et Oracle, éditeur SQL avec complétion, vérification et paramètres :nom, tables à filtrer et modifier, tableaux de bord, dumps, comparaison de schémas, transferts entre bases, générateur de données et éditeur visuel de requêtes, par SSH ou Kubernetes, la production demandant avant chaque requête"
+  },
+  "logo": "logo.svg",
+  "wasm": "target/wasm32-wasip2/release/db.wasm",
+  "permissions": {
+    "exec": [
+      "java"
+    ],
+    "network": [
+      "repo1.maven.org"
+    ]
+  },
+  "contributes": {
+    "panels": [
+      {
+        "id": "main",
+        "title": {
+          "en": "Databases",
+          "fr": "Bases de données"
+        },
+        "page": "panel/index.html"
+      }
+    ],
+    "items": [
+      {
+        "slot": "agent.tools",
+        "id": "db",
+        "label": {
+          "en": "Databases",
+          "fr": "Bases de données"
+        },
+        "hint": {
+          "en": "The databases of this project",
+          "fr": "Les bases de données de ce projet"
+        },
+        "icon": "logo",
+        "words": [
+          "sql",
+          "db",
+          "base",
+          "database",
+          "bdd"
+        ],
+        "action": {
+          "panel.open": "main"
+        }
+      }
+    ],
+    "settings": {
+      "options": [
+        {
+          "id": "colors",
+          "label": {
+            "en": "Connection colors",
+            "fr": "Couleurs des connexions"
+          },
+          "hint": {
+            "en": "Tints the tabs, the tree and the consoles with each connection's color.",
+            "fr": "Teinte les onglets, l’arbre et les consoles de la couleur de chaque connexion."
+          },
+          "kind": "toggle",
+          "default": true
+        },
+        {
+          "id": "completion",
+          "label": {
+            "en": "Completion of tables and columns",
+            "fr": "Complétion des tables et colonnes"
+          },
+          "kind": "toggle",
+          "default": true
+        },
+        {
+          "id": "check",
+          "label": {
+            "en": "Checking queries with the database",
+            "fr": "Vérification des requêtes par la base"
+          },
+          "hint": {
+            "en": "The database parses the queries without running them. While typing, connections through SSH or Kubernetes are only checked with the Check button.",
+            "fr": "La base analyse les requêtes sans les exécuter. Pendant la frappe, les connexions par SSH ou Kubernetes ne sont vérifiées qu’avec le bouton Vérifier."
+          },
+          "kind": "select",
+          "default": "auto",
+          "choices": [
+            {
+              "value": "auto",
+              "label": {
+                "en": "While typing",
+                "fr": "Pendant la frappe"
+              }
+            },
+            {
+              "value": "manual",
+              "label": {
+                "en": "With the Check button",
+                "fr": "Avec le bouton Vérifier"
+              }
+            },
+            {
+              "value": "off",
+              "label": {
+                "en": "Never",
+                "fr": "Jamais"
+              }
+            }
+          ]
+        },
+        {
+          "id": "page-size",
+          "label": {
+            "en": "Rows per page in a table",
+            "fr": "Lignes par page d’une table"
+          },
+          "kind": "number",
+          "min": 10,
+          "max": 1000,
+          "default": 200
+        }
+      ]
+    }
+  }
+}

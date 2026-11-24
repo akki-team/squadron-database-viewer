@@ -1,0 +1,4 @@
+target/
+engine/classes/
+.claude/worktrees/
+ui/node_modules/
