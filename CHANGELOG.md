@@ -1,3 +1,12 @@
+## 0.6.0 · 2026-12-04
+
+- New look, in Squadron's style: a tree with the PostgreSQL and MySQL/MariaDB logos, a padlock for read-only connections and a PROD badge, a home page with one card per connection, tabs tinted by their connection.
+- Connections can be reordered by dragging them in the tree or on the home page, or with Move up / Move down.
+- The connection form is split into sections (engine, identity, server, network access, encryption and timeouts), with switches instead of checkboxes. Databases, schemas, SSH hosts and keys, Kubernetes contexts, namespaces, resources and ports are picked from lists read from the server or this computer. Encryption and timeout are no longer typed as parameters.
+- In a table, "Filter" adds a condition from a column and one of its values; the WHERE and ORDER BY lines stay as they were. The footer switches between grid, value and record views.
+- Saved connections keep working as before: their parameters become the new fields (encryption, timeout, default schema), MySQL/MariaDB ones without encryption stay unencrypted and the timeout stays 15 s; a parameter without a field is shown in the form and can be removed.
+- The dashboard no longer refreshes on its own until you choose an interval.
+
 ## 0.5.0 · 2026-12-04
 
 - Java is no longer needed: a native engine, built by the registry for Linux, macOS and Windows, talks to the databases. Saved passwords keep working.

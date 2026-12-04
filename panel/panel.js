@@ -47,7 +47,7 @@ const S = {
   k8sContext: ['Contexte', 'Context'], k8sCurrent: ['contexte courant', 'current context'], k8sNamespace: ['Namespace', 'Namespace'],
   k8sResource: ['Ressource', 'Resource'], k8sPort: ['Port dans le pod', 'Port in the pod'],
   k8sHint: ['L’extension lance kubectl port-forward avec votre configuration (~/.kube/config) le temps de chaque requête.', 'The extension runs kubectl port-forward with your own configuration (~/.kube/config) for each query.'],
-  addRow: ['+ Ligne', '+ Row'], dupRow: ['Dupliquer', 'Duplicate'], delRows: ['Supprimer', 'Delete'], submit: [(n) => `Valider (${n})`, (n) => `Submit (${n})`],
+  addRow: ['Ligne', 'Row'], dupRow: ['Dupliquer', 'Duplicate'], delRows: ['Supprimer', 'Delete'], submit: [(n) => `Valider (${n})`, (n) => `Submit (${n})`],
   revert: ['Annuler les modifications', 'Revert'], noPk: ['Sans clé primaire, cette table se modifie depuis la console.', 'Without a primary key, change this table from the console.'],
   readonlyConn: ['Connexion en lecture seule.', 'Read-only connection.'], pendingFirst: ['Validez ou annulez d’abord vos modifications.', 'Submit or revert your changes first.'],
   preview: ['Requêtes qui seront lancées, dans une transaction :', 'Queries that will run, in one transaction:'], saved: [(n) => `${n} modification${n > 1 ? 's' : ''} enregistrée${n > 1 ? 's' : ''}.`, (n) => `${n} change${n > 1 ? 's' : ''} saved.`],
@@ -104,6 +104,27 @@ const S = {
   maskedHint: ['Colonne masquée\u00a0: clic droit pour l’afficher', 'Masked column: right-click to show it'],
   maskedEdit: ['Colonne masquée\u00a0: affichez-la d’abord (clic droit).', 'Masked column: show it first (right-click).'],
   autoRefresh: ['Actualisation automatique', 'Automatic refresh'], autoOff: ['Auto\u00a0: non', 'Auto: off'], autoEvery: [(s) => `Auto\u00a0: ${s} s`, (s) => `Auto: ${s} s`],
+  moveUp: ['Monter', 'Move up'], moveDown: ['Descendre', 'Move down'], manage: ['Gérer toutes les connexions', 'Manage all connections'],
+  home: ['Accueil', 'Home'], panelTitle: ['Bases de données', 'Databases'],
+  homeHint: [(n) => `${n} connexion${n > 1 ? 's' : ''} dans ce projet. Glissez-les pour changer leur ordre.`, (n) => `${n} connection${n > 1 ? 's' : ''} in this project. Drag them to change their order.`],
+  tables: ['Tables', 'Tables'], addHint: ['PostgreSQL ou MySQL/MariaDB, en direct, par SSH ou Kubernetes', 'PostgreSQL or MySQL/MariaDB, direct, over SSH or Kubernetes'],
+  secEngine: ['Moteur', 'Engine'], secIdentity: ['Identité', 'Identity'], secServer: ['Serveur', 'Server'], secNetwork: ['Accès réseau', 'Network access'], secSecurity: ['Chiffrement et délais', 'Encryption and timeouts'],
+  defaultPort: [(p) => `port ${p} par défaut`, (p) => `port ${p} by default`],
+  nameHint: ['Dans l’arbre, les onglets et les confirmations', 'In the tree, the tabs and the confirmations'],
+  prodLabel: ['Base de production', 'Production database'], prodHelp: ['Pastille PROD rouge. Chaque requête demande confirmation, une écriture demande de taper le nom de la connexion', 'Red PROD badge. Every query asks first, a write asks for the connection’s name'],
+  roLabel: ['Lecture seule', 'Read-only'], roHelp: ['Tout passe par une connexion qui refuse les écritures, même depuis la console', 'Everything goes through a connection that refuses writes, even from the console'],
+  colorHelp: ['Onglets, arbre et consoles de cette connexion', 'Tabs, tree and consoles of this connection'],
+  hostHint: ['Vue depuis l’autre bout du tunnel', 'As seen from the other end of the tunnel'], dbHint: ['Liste lue sur le serveur', 'List read from the server'],
+  via: ['Passer par', 'Go through'], direct: ['Connexion directe', 'Direct connection'], sshTunnel: ['Tunnel SSH', 'SSH tunnel'],
+  sshHostHint: ['Lu dans ~/.ssh/config', 'Read from ~/.ssh/config'], sshKeyHint: ['Sinon votre configuration et votre agent SSH', 'Otherwise your SSH configuration and agent'],
+  k8sContextHint: ['Lu dans ~/.kube/config', 'Read from ~/.kube/config'], k8sResourceHint: ['Le service ou le pod de la base', 'The database’s service or pod'],
+  ssl: ['Chiffrement', 'Encryption'], sslOff: ['Désactivé', 'Off'], sslPrefer: ['Si possible', 'If possible'], sslRequire: ['Obligatoire', 'Required'], sslVerify: ['Certificat vérifié', 'Verified certificate'],
+  sslHelp: [{ disable: 'Les échanges passent en clair.', prefer: 'Chiffré si le serveur le propose, sans vérifier son certificat.', require: 'Refuse une connexion non chiffrée. Le certificat n’est pas vérifié.', verify: 'Chiffré, et le certificat doit être signé par une autorité reconnue.' }, { disable: 'Traffic goes in clear.', prefer: 'Encrypted when the server offers it, without checking its certificate.', require: 'Refuses an unencrypted connection. The certificate is not checked.', verify: 'Encrypted, and the certificate must be signed by a known authority.' }],
+  sslName: ['Vérifier aussi le nom du serveur', 'Also check the server name'], sslNameHint: ['Le certificat doit être émis pour cette adresse', 'The certificate must be issued for this address'],
+  timeout: ['Délai de connexion', 'Connection timeout'], timeoutHint: ['Au-delà, la connexion est abandonnée', 'Beyond it, the connection gives up'],
+  schemaDefault: ['Schéma ouvert par défaut', 'Schema opened by default'], choose: ['Choisir…', 'Choose…'], listFailed: [(m) => `Liste indisponible : ${m}`, (m) => `List unavailable: ${m}`],
+  current: ['actuel', 'current'], paramsLeft: ['Gardés de l’ancienne version, envoyés tels quels au serveur', 'Kept from the previous version, sent as they are to the server'], addFilter: ['Filtre', 'Filter'], filterOn: [(c) => `Filtrer sur ${c}`, (c) => `Filter on ${c}`], valuesSeen: ['Valeurs de la colonne', 'Values of the column'],
+  pendingN: [(n) => `${n} modification${n > 1 ? 's' : ''} en attente`, (n) => `${n} pending change${n > 1 ? 's' : ''}`], viewSql: ['Voir le SQL', 'See the SQL'],
   autoHint: ['Actualisation automatique, en lecture seule. Elle attend pendant une saisie, une sélection de lignes ou des modifications en attente.', 'Automatic refresh, read-only. It waits while you type, while rows are selected or while changes are pending.'],
 }
 const L = (k, ...a) => {
@@ -125,7 +146,7 @@ const tunneled = (c) => !!(c && ((c.ssh && c.ssh.host) || (c.k8s && c.k8s.resour
 
 const send = (type, extra = {}) => squadron.send({ ...extra, type, to: me, lang: fr ? 'fr' : 'en' })
 
-const state = { conns: null, trees: {}, open: {}, tabs: [], active: null, filter: '', selected: '', consoles: {}, schemas: {}, menu: null, pending: [], masks: {} }
+const state = { order: [], drag: null, conns: null, trees: {}, open: {}, tabs: [], active: null, filter: '', selected: '', consoles: {}, schemas: {}, menu: null, pending: [], masks: {} }
 const MASK = '••••••'
 const SECRET = /password|passwd|secret|token|apikey|privatekey|credential|iban|creditcard|cardnumber/
 const SECRET_WORD = /^(pwd|pass|otp|totp|ssn|cvv|cvc|salt|pin)$/
@@ -163,7 +184,62 @@ function svg(tag, attrs = {}, ...children) {
   return el
 }
 
+const PATHS = {
+  db: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
+  view: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  fn: '<path d="M10 20c2 0 2-2 2.5-8S14 4 16 4M8 10h8"/>',
+  schema: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>', down: '<path d="M6 9l6 6 6-6"/>', up: '<path d="M6 15l6-6 6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', term: '<path d="M4 6l6 6-6 6M12 18h8"/>',
+  more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  grip: '<circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/>',
+  grid: '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
+  gauge: '<path d="M4 18a9 9 0 1 1 16 0"/><path d="M12 13l4-5"/>', tunnel: '<path d="M3 20V11a9 9 0 0 1 18 0v9"/><path d="M8 20v-6a4 4 0 0 1 8 0v6"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>', dl: '<path d="M12 4v12M6 10l6 6 6-6M4 20h16"/>', ul: '<path d="M12 20V8M6 14l6-6 6 6M4 4h16"/>',
+  filter: '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>', shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', check: '<path d="M5 12l5 5L20 7"/>',
+  diagram: '<rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M10 6h4v12"/>',
+  wand: '<path d="M4 20L16 8M14 4v3M19 9h-3M18 4l-2 2"/>', sparkle: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+  plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+}
+function ic(name, cls = '') {
+  const el = svg('svg', { class: `ic ${cls}`, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })
+  el.innerHTML = PATHS[name] || ''
+  return el
+}
+const LOGOS = {
+  postgresql: 'M23.5594 14.7228a.5269.5269 0 0 0-.0563-.1191c-.139-.2632-.4768-.3418-1.0074-.2321-1.6533.3411-2.2935.1312-2.5256-.0191 1.342-2.0482 2.445-4.522 3.0411-6.8297.2714-1.0507.7982-3.5237.1222-4.7316a1.5641 1.5641 0 0 0-.1509-.235C21.6931.9086 19.8007.0248 17.5099.0005c-1.4947-.0158-2.7705.3461-3.1161.4794a9.449 9.449 0 0 0-.5159-.0816 8.044 8.044 0 0 0-1.3114-.1278c-1.1822-.0184-2.2038.2642-3.0498.8406-.8573-.3211-4.7888-1.645-7.2219.0788C.9359 2.1526.3086 3.8733.4302 6.3043c.0409.818.5069 3.334 1.2423 5.7436.4598 1.5065.9387 2.7019 1.4334 3.582.553.9942 1.1259 1.5933 1.7143 1.7895.4474.1491 1.1327.1441 1.8581-.7279.8012-.9635 1.5903-1.8258 1.9446-2.2069.4351.2355.9064.3625 1.39.3772a.0569.0569 0 0 0 .0004.0041 11.0312 11.0312 0 0 0-.2472.3054c-.3389.4302-.4094.5197-1.5002.7443-.3102.064-1.1344.2339-1.1464.8115-.0025.1224.0329.2309.0919.3268.2269.4231.9216.6097 1.015.6331 1.3345.3335 2.5044.092 3.3714-.6787-.017 2.231.0775 4.4174.3454 5.0874.2212.5529.7618 1.9045 2.4692 1.9043.2505 0 .5263-.0291.8296-.0941 1.7819-.3821 2.5557-1.1696 2.855-2.9059.1503-.8707.4016-2.8753.5388-4.1012.0169-.0703.0357-.1207.057-.1362.0007-.0005.0697-.0471.4272.0307a.3673.3673 0 0 0 .0443.0068l.2539.0223.0149.001c.8468.0384 1.9114-.1426 2.5312-.4308.6438-.2988 1.8057-1.0323 1.5951-1.6698zM2.371 11.8765c-.7435-2.4358-1.1779-4.8851-1.2123-5.5719-.1086-2.1714.4171-3.6829 1.5623-4.4927 1.8367-1.2986 4.8398-.5408 6.108-.13-.0032.0032-.0066.0061-.0098.0094-2.0238 2.044-1.9758 5.536-1.9708 5.7495-.0002.0823.0066.1989.0162.3593.0348.5873.0996 1.6804-.0735 2.9184-.1609 1.1504.1937 2.2764.9728 3.0892.0806.0841.1648.1631.2518.2374-.3468.3714-1.1004 1.1926-1.9025 2.1576-.5677.6825-.9597.5517-1.0886.5087-.3919-.1307-.813-.5871-1.2381-1.3223-.4796-.839-.9635-2.0317-1.4155-3.5126zm6.0072 5.0871c-.1711-.0428-.3271-.1132-.4322-.1772.0889-.0394.2374-.0902.4833-.1409 1.2833-.2641 1.4815-.4506 1.9143-1.0002.0992-.126.2116-.2687.3673-.4426a.3549.3549 0 0 0 .0737-.1298c.1708-.1513.2724-.1099.4369-.0417.156.0646.3078.26.3695.4752.0291.1016.0619.2945-.0452.4444-.9043 1.2658-2.2216 1.2494-3.1676 1.0128zm2.094-3.988-.0525.141c-.133.3566-.2567.6881-.3334 1.003-.6674-.0021-1.3168-.2872-1.8105-.8024-.6279-.6551-.9131-1.5664-.7825-2.5004.1828-1.3079.1153-2.4468.079-3.0586-.005-.0857-.0095-.1607-.0122-.2199.2957-.2621 1.6659-.9962 2.6429-.7724.4459.1022.7176.4057.8305.928.5846 2.7038.0774 3.8307-.3302 4.7363-.084.1866-.1633.3629-.2311.5454zm7.3637 4.5725c-.0169.1768-.0358.376-.0618.5959l-.146.4383a.3547.3547 0 0 0-.0182.1077c-.0059.4747-.054.6489-.115.8693-.0634.2292-.1353.4891-.1794 1.0575-.11 1.4143-.8782 2.2267-2.4172 2.5565-1.5155.3251-1.7843-.4968-2.0212-1.2217a6.5824 6.5824 0 0 0-.0769-.2266c-.2154-.5858-.1911-1.4119-.1574-2.5551.0165-.5612-.0249-1.9013-.3302-2.6462.0044-.2932.0106-.5909.019-.8918a.3529.3529 0 0 0-.0153-.1126 1.4927 1.4927 0 0 0-.0439-.208c-.1226-.4283-.4213-.7866-.7797-.9351-.1424-.059-.4038-.1672-.7178-.0869.067-.276.1831-.5875.309-.9249l.0529-.142c.0595-.16.134-.3257.213-.5012.4265-.9476 1.0106-2.2453.3766-5.1772-.2374-1.0981-1.0304-1.6343-2.2324-1.5098-.7207.0746-1.3799.3654-1.7088.5321a5.6716 5.6716 0 0 0-.1958.1041c.0918-1.1064.4386-3.1741 1.7357-4.4823a4.0306 4.0306 0 0 1 .3033-.276.3532.3532 0 0 0 .1447-.0644c.7524-.5706 1.6945-.8506 2.802-.8325.4091.0067.8017.0339 1.1742.081 1.939.3544 3.2439 1.4468 4.0359 2.3827.8143.9623 1.2552 1.9315 1.4312 2.4543-1.3232-.1346-2.2234.1268-2.6797.779-.9926 1.4189.543 4.1729 1.2811 5.4964.1353.2426.2522.4522.2889.5413.2403.5825.5515.9713.7787 1.2552.0696.087.1372.1714.1885.245-.4008.1155-1.1208.3825-1.0552 1.717-.0123.1563-.0423.4469-.0834.8148-.0461.2077-.0702.4603-.0994.7662zm.8905-1.6211c-.0405-.8316.2691-.9185.5967-1.0105a2.8566 2.8566 0 0 0 .135-.0406 1.202 1.202 0 0 0 .1342.103c.5703.3765 1.5823.4213 3.0068.1344-.2016.1769-.5189.3994-.9533.6011-.4098.1903-1.0957.333-1.7473.3636-.7197.0336-1.0859-.0807-1.1721-.151zm.5695-9.2712c-.0059.3508-.0542.6692-.1054 1.0017-.055.3576-.112.7274-.1264 1.1762-.0142.4368.0404.8909.0932 1.3301.1066.887.216 1.8003-.2075 2.7014a3.5272 3.5272 0 0 1-.1876-.3856c-.0527-.1276-.1669-.3326-.3251-.6162-.6156-1.1041-2.0574-3.6896-1.3193-4.7446.3795-.5427 1.3408-.5661 2.1781-.463zm.2284 7.0137a12.3762 12.3762 0 0 0-.0853-.1074l-.0355-.0444c.7262-1.1995.5842-2.3862.4578-3.4385-.0519-.4318-.1009-.8396-.0885-1.2226.0129-.4061.0666-.7543.1185-1.0911.0639-.415.1288-.8443.1109-1.3505.0134-.0531.0188-.1158.0118-.1902-.0457-.4855-.5999-1.938-1.7294-3.253-.6076-.7073-1.4896-1.4972-2.6889-2.0395.5251-.1066 1.2328-.2035 2.0244-.1859 2.0515.0456 3.6746.8135 4.8242 2.2824a.908.908 0 0 1 .0667.1002c.7231 1.3556-.2762 6.2751-2.9867 10.5405zm-8.8166-6.1162c-.025.1794-.3089.4225-.6211.4225a.5821.5821 0 0 1-.0809-.0056c-.1873-.026-.3765-.144-.5059-.3156-.0458-.0605-.1203-.178-.1055-.2844.0055-.0401.0261-.0985.0925-.1488.1182-.0894.3518-.1226.6096-.0867.3163.0441.6426.1938.6113.4186zm7.9305-.4114c.0111.0792-.049.201-.1531.3102-.0683.0717-.212.1961-.4079.2232a.5456.5456 0 0 1-.075.0052c-.2935 0-.5414-.2344-.5607-.3717-.024-.1765.2641-.3106.5611-.352.297-.0414.6111.0088.6356.1851z',
+  mysql: 'M16.405 5.501c-.115 0-.193.014-.274.033v.013h.014c.054.104.146.18.214.273.054.107.1.214.154.32l.014-.015c.094-.066.14-.172.14-.333-.04-.047-.046-.094-.08-.14-.04-.067-.126-.1-.18-.153zM5.77 18.695h-.927a50.854 50.854 0 00-.27-4.41h-.008l-1.41 4.41H2.45l-1.4-4.41h-.01a72.892 72.892 0 00-.195 4.41H0c.055-1.966.192-3.81.41-5.53h1.15l1.335 4.064h.008l1.347-4.064h1.095c.242 2.015.384 3.86.428 5.53zm4.017-4.08c-.378 2.045-.876 3.533-1.492 4.46-.482.716-1.01 1.073-1.583 1.073-.153 0-.34-.046-.566-.138v-.494c.11.017.24.026.386.026.268 0 .483-.075.647-.222.197-.18.295-.382.295-.605 0-.155-.077-.47-.23-.944L6.23 14.615h.91l.727 2.36c.164.536.233.91.205 1.123.4-1.064.678-2.227.835-3.483zm12.325 4.08h-2.63v-5.53h.885v4.85h1.745zm-3.32.135l-1.016-.5c.09-.076.177-.158.255-.25.433-.506.648-1.258.648-2.253 0-1.83-.718-2.746-2.155-2.746-.704 0-1.254.232-1.65.697-.43.508-.646 1.256-.646 2.245 0 .972.19 1.686.574 2.14.35.41.877.615 1.583.615.264 0 .506-.033.725-.098l1.325.772.36-.622zM15.5 17.588c-.225-.36-.337-.94-.337-1.736 0-1.393.424-2.09 1.27-2.09.443 0 .77.167.977.5.224.362.336.936.336 1.723 0 1.404-.424 2.108-1.27 2.108-.445 0-.77-.167-.978-.5zm-1.658-.425c0 .47-.172.856-.516 1.156-.344.3-.803.45-1.384.45-.543 0-1.064-.172-1.573-.515l.237-.476c.438.22.833.328 1.19.328.332 0 .593-.073.783-.22a.754.754 0 00.3-.615c0-.33-.23-.61-.648-.845-.388-.213-1.163-.657-1.163-.657-.422-.307-.632-.636-.632-1.177 0-.45.157-.81.47-1.085.315-.278.72-.415 1.22-.415.512 0 .98.136 1.4.41l-.213.476a2.726 2.726 0 00-1.064-.23c-.283 0-.502.068-.654.206a.685.685 0 00-.248.524c0 .328.234.61.666.85.393.215 1.187.67 1.187.67.433.305.648.63.648 1.168zm9.382-5.852c-.535-.014-.95.04-1.297.188-.1.04-.26.04-.274.167.055.053.063.14.11.214.08.134.218.313.346.407.14.11.28.216.427.31.26.16.555.255.81.416.145.094.293.213.44.313.073.05.12.14.214.172v-.02c-.046-.06-.06-.147-.105-.214-.067-.067-.134-.127-.2-.193a3.223 3.223 0 00-.695-.675c-.214-.146-.682-.35-.77-.595l-.013-.014c.146-.013.32-.066.46-.106.227-.06.435-.047.67-.106.106-.027.213-.06.32-.094v-.06c-.12-.12-.21-.283-.334-.395a8.867 8.867 0 00-1.104-.823c-.21-.134-.476-.22-.697-.334-.08-.04-.214-.06-.26-.127-.12-.146-.19-.34-.275-.514a17.69 17.69 0 01-.547-1.163c-.12-.262-.193-.523-.34-.763-.69-1.137-1.437-1.826-2.586-2.5-.247-.14-.543-.2-.856-.274-.167-.008-.334-.02-.5-.027-.11-.047-.216-.174-.31-.235-.38-.24-1.364-.76-1.644-.072-.18.434.267.862.422 1.082.115.153.26.328.34.5.047.116.06.235.107.356.106.294.207.622.347.897.073.14.153.287.247.413.054.073.146.107.167.227-.094.136-.1.334-.154.5-.24.757-.146 1.693.194 2.25.107.166.362.534.703.393.3-.12.234-.5.32-.835.02-.08.007-.133.048-.187v.015c.094.188.188.367.274.555.206.328.566.668.867.895.16.12.287.328.487.402v-.02h-.015c-.043-.058-.1-.086-.154-.133a3.445 3.445 0 01-.35-.4 8.76 8.76 0 01-.747-1.218c-.11-.21-.202-.436-.29-.643-.04-.08-.04-.2-.107-.24-.1.146-.247.273-.32.453-.127.288-.14.642-.188 1.01-.027.007-.014 0-.027.014-.214-.052-.287-.274-.367-.46-.2-.475-.233-1.238-.06-1.785.047-.14.247-.582.167-.716-.042-.127-.174-.2-.247-.303a2.478 2.478 0 01-.24-.427c-.16-.374-.24-.788-.414-1.162-.08-.173-.22-.354-.334-.513-.127-.18-.267-.307-.368-.52-.033-.073-.08-.194-.027-.274.014-.054.042-.075.094-.09.088-.072.335.022.422.062.247.1.455.194.662.334.094.066.195.193.315.226h.14c.214.047.455.014.655.073.355.114.675.28.962.46a5.953 5.953 0 012.085 2.286c.08.154.115.295.188.455.14.33.313.663.455.982.14.315.275.636.476.897.1.14.502.213.682.286.133.06.34.115.46.188.23.14.454.3.67.454.11.076.443.243.463.378z',
+  mariadb: 'M23.157 4.412c-.676.284-.79.31-1.673.372-.65.045-.757.057-1.212.209-.75.246-1.395.75-2.02 1.59-.296.398-1.249 1.913-1.249 1.988 0 .057-.65.998-.915 1.32-.574.713-1.08 1.079-2.14 1.59-.77.36-1.224.524-4.102 1.477-1.073.353-2.133.738-2.367.864-.852.449-1.515 1.036-2.203 1.938-1.003 1.32-.972 1.313-3.042.947a12.264 12.264 0 00-.675-.063c-.644-.05-1.023.044-1.332.334L0 17.193l.177.088c.094.05.353.234.561.398.215.17.461.347.55.391.088.044.17.088.183.101.012.013-.089.17-.228.353-.435.581-.593.871-.574 1.048.019.164.032.17.43.17.517-.006.826-.056 1.261-.208.65-.233 2.058-.94 2.784-1.4.776-.5 1.717-.998 1.956-1.042.082-.02.354-.07.594-.114.58-.107 1.464-.095 2.587.05.108.013.373.045.6.064.227.025.43.057.454.076.026.012.474.037.998.056.934.026 1.104.007 1.3-.189.126-.133.385-.631.498-.985.209-.643.417-.921.366-.492-.113.966-.322 1.692-.713 2.411-.259.499-.663 1.092-.934 1.395-.322.347-.315.36.088.315.619-.063 1.471-.397 2.096-.82.827-.562 1.647-1.691 2.19-3.03.107-.27.22-.22.183.083-.013.094-.038.315-.057.498l-.031.328.353-.202c.833-.48 1.414-1.262 2.127-2.884.227-.518.877-2.922 1.073-3.976a9.64 9.64 0 01.271-1.042c.127-.429.196-.555.48-.858.183-.19.625-.555.978-.808.72-.505.953-.75 1.187-1.205.208-.417.284-1.13.132-1.357-.132-.202-.284-.196-.763.006Z',
+}
+
+const LOGO_COLORS = { postgresql: '#7d9fe8', mysql: '#e8a24a', mariadb: '#c99a7d' }
+const brand = (n, size) => svg('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: LOGO_COLORS[n], 'aria-hidden': 'true' }, svg('path', { d: LOGOS[n] }))
+const logo = (type, lg) => h('span', { className: `logo${lg ? ' lg' : ''}${type === 'mysql' ? ' duo' : ''}` }, type === 'mysql' ? [brand('mysql', lg ? 26 : 13), brand('mariadb', lg ? 26 : 13)] : type === 'postgresql' ? brand('postgresql', lg ? 26 : 17) : ic('db'))
+const marks = (c) => [c.readonly && h('span', { className: 'lock', title: L('roLabel') }, ic('lock')), c.prod && h('span', { className: 'badge prod' }, L('prod'))]
+
 const conn = (id) => (state.conns || []).find((c) => c.id === id)
+const ordered = () => [...(state.conns || [])].sort((a, b) => {
+  const at = (c) => { const i = state.order.indexOf(c.id); return i < 0 ? 1e6 + state.conns.indexOf(c) : i }
+  return at(a) - at(b)
+})
+function moveConn(id, to) {
+  const ids = ordered().map((c) => c.id).filter((x) => x !== id)
+  ids.splice(Math.max(0, Math.min(ids.length, to)), 0, id)
+  state.order = ids
+  keepUi()
+  render()
+}
+const dragProps = (c) => ({
+  draggable: 'true',
+  ondragstart: (e) => { state.drag = c.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.id) },
+  ondragover: (e) => { if (!state.drag) return; e.preventDefault(); e.currentTarget.classList.add('dropAt') },
+  ondragleave: (e) => e.currentTarget.classList.remove('dropAt'),
+  ondrop: (e) => { e.preventDefault(); const from = state.drag; state.drag = null; if (from && from !== c.id) moveConn(from, ordered().findIndex((x) => x.id === c.id)) },
+  ondragend: () => { state.drag = null; document.querySelectorAll('.dropAt').forEach((x) => x.classList.remove('dropAt')) },
+})
 const tab = (key) => state.tabs.find((t) => t.key === key)
 const dialect = (id) => conn(id)?.type || 'postgresql'
 
@@ -243,7 +319,7 @@ function keepUi() {
   clearTimeout(uiTimer)
   uiTimer = setTimeout(() => {
     const tabs = state.tabs.filter((t) => t.kind !== 'form').map(({ key, kind, connId, n, schema, table, view, where, order, orderBy, limit, name, objKind, sig, zoom, tool }) => ({ key, kind, connId, n, schema, table, view, where, order, orderBy, limit, name, objKind, sig, zoom, tool }))
-    send('ui', { ui: { tabs, active: state.active, open: state.open, masks: state.masks } })
+    send('ui', { ui: { tabs, active: state.active, open: state.open, masks: state.masks, order: state.order } })
   }, 500)
 }
 
@@ -308,16 +384,20 @@ function toggleSchema(id, s, wasOpen) {
 const tableIcon = (type) => (/MATERIALIZED/.test(type) ? '◩' : /VIEW/.test(type) ? '◫' : '▦')
 
 function connMenu(e, c) {
+  const list = ordered()
+  const i = list.findIndex((x) => x.id === c.id)
   openMenu(e, [
     { label: L('console'), run: () => openConsole(c.id) },
     { label: L('newConsole'), run: () => openConsole(c.id, true) },
     '-',
+    { label: L('dashboard'), run: () => openTool('dashboard', c.id) },
+    { label: L('dump') + '…', run: () => openTool('dump', c.id) },
+    '-',
+    { label: L('moveUp'), disabled: i <= 0, run: () => moveConn(c.id, i - 1) },
+    { label: L('moveDown'), disabled: i >= list.length - 1, run: () => moveConn(c.id, i + 1) },
     { label: L('refresh'), run: () => { state.open[`c:${c.id}`] = true; loadTree(c.id); render() } },
     { label: L('edit'), run: () => openForm(c) },
     { label: L('duplicate'), run: () => openForm({ ...c, id: '', name: `${c.name} (2)` }) },
-    '-',
-    { label: L('dashboard'), run: () => openTool('dashboard', c.id) },
-    { label: L('dump') + '…', run: () => openTool('dump', c.id) },
   ])
 }
 
@@ -371,11 +451,11 @@ function sidebar() {
   const q = state.filter.toLowerCase()
   const hit = (name) => !q || name.toLowerCase().includes(q)
   const node = (key, props, ...children) => h('div', { ...props, className: `node ${props.className || ''}${state.selected === key ? ' selected' : ''}`, onmousedown: () => { state.selected = key } }, ...children)
-  const items = (state.conns || []).map((c) => h('div', { className: 'connGroup' + (tone(c) ? ' toned' : ''), style: tone(c) ? `--conn: ${tone(c)}` : null }, connNodes(c)))
+  const items = ordered().map((c) => h('div', { className: 'connGroup' + (tone(c) ? ' toned' : '') + (state.open[`c:${c.id}`] ? ' openConn' : ''), style: tone(c) ? `--conn: ${tone(c)}` : null }, connNodes(c)))
   return h('aside', { className: 'side' },
     h('div', { className: 'sideHead' },
       h('strong', {}, L('connections')),
-      h('button', { className: 'mini', title: L('add'), 'aria-label': L('add'), onclick: () => openForm(null) }, '+')),
+      h('button', { className: 'iconBtn', title: L('add'), 'aria-label': L('add'), onclick: () => openForm(null) }, ic('plus'))),
     h('input', { type: 'search', placeholder: L('filter'), 'aria-label': L('filter'), value: state.filter, oninput: (e) => { state.filter = e.target.value; renderSide() } }),
     h('div', { className: 'tree' }, state.conns && state.conns.length === 0 ? h('div', { className: 'pad' }, h('p', { className: 'muted' }, L('empty')), h('button', { className: 'primary', onclick: () => openForm(null) }, L('add'))) : items),
   )
@@ -383,14 +463,15 @@ function sidebar() {
   function connNodes(c) {
     const open = state.open[`c:${c.id}`]
     const tree = state.trees[c.id]
-    const row = node(`c:${c.id}`, { className: 'conn', onclick: () => toggleConn(c.id), oncontextmenu: (e) => connMenu(e, c), title: TYPES[c.type] },
-      h('span', { className: 'caret' }, open ? '▾' : '▸'),
+    const row = node(`c:${c.id}`, { ...dragProps(c), className: 'conn', onclick: () => toggleConn(c.id), oncontextmenu: (e) => connMenu(e, c), title: TYPES[c.type] },
+      h('span', { className: 'grip' }, ic('grip')),
+      h('span', { className: 'caret' }, ic(open ? 'down' : 'chev', 'tiny')),
       tone(c) && h('span', { className: 'swatch' }),
       h('span', { className: 'label' }, c.name),
-      c.prod && h('span', { className: 'badge prod' }, L('prod')),
-      c.readonly && h('span', { className: 'badge ro' }, L('ro')),
-      h('button', { className: 'mini sql', title: L('console'), onclick: (e) => { e.stopPropagation(); openConsole(c.id) } }, 'SQL'),
-      h('button', { className: 'mini', title: '…', onclick: (e) => { e.stopPropagation(); connMenu(e, c) } }, '⋯'))
+      marks(c),
+      h('span', { className: 'hov' },
+        h('button', { className: 'mini', title: L('console'), 'aria-label': L('console'), onclick: (e) => { e.stopPropagation(); openConsole(c.id) } }, ic('term')),
+        h('button', { className: 'mini', title: '…', 'aria-label': '…', onclick: (e) => { e.stopPropagation(); connMenu(e, c) } }, ic('more'))))
     if (!open) return row
     if (!tree || tree.loading) return [row, h('div', { className: 'node muted l1' }, L('loading'))]
     if (tree.error) return [row, h('div', { className: 'node error l1' }, tree.error)]
@@ -402,21 +483,21 @@ function sidebar() {
       const rKey = `r:${c.id}:${s.name}`
       return [
         node(`s:${c.id}:${s.name}`, { className: 'schema l1', onclick: () => toggleSchema(c.id, s, sOpen), oncontextmenu: (e) => schemaMenu(e, c, s) },
-          h('span', { className: 'caret' }, sOpen ? '▾' : '▸'), h('span', { className: 'label' }, s.name), s.tables && h('span', { className: 'count muted' }, String(s.tables.length))),
+          h('span', { className: 'caret' }, ic(sOpen ? 'down' : 'chev', 'tiny')), h('span', { className: 'icon' }, ic('schema')), h('span', { className: 'label' }, s.name), s.tables && h('span', { className: 'count muted' }, String(s.tables.length))),
         sOpen && (s.tables == null
           ? h('div', { className: 'node muted l2' }, L('loading'))
           : [
               tables.length === 0 && !fns.length ? h('div', { className: 'node muted l2' }, L('noTable')) : null,
               tables.map((t) => node(`t:${c.id}:${s.name}:${t.name}`, {
-                className: 'table l2', title: `${t.type} · ${fr ? 'double-clic : données · clic droit : actions' : 'double-click: data · right-click: actions'}`,
+                className: 'table l2' + (state.active === `t:${c.id}:${s.name}:${t.name}` || tab(state.active)?.table === t.name && tab(state.active)?.connId === c.id && tab(state.active)?.schema === s.name ? ' on' : ''), title: `${t.type} · ${fr ? 'double-clic : données · clic droit : actions' : 'double-click: data · right-click: actions'}`,
                 onclick: () => render(),
                 ondblclick: () => openTable(c.id, s.name, t.name),
                 oncontextmenu: (e) => tableMenu(e, c, s, t),
-              }, h('span', { className: 'icon' }, tableIcon(t.type)), h('span', { className: 'label' }, t.name))),
+              }, h('span', { className: 'icon' }, ic(/VIEW/.test(t.type) ? 'view' : 'table')), h('span', { className: 'label' }, t.name))),
               fns.length > 0 && [
-                node(rKey, { className: 'folder l2', onclick: () => toggle(rKey) }, h('span', { className: 'caret' }, state.open[rKey] ? '▾' : '▸'), h('span', { className: 'label' }, L('routines')), h('span', { className: 'count muted' }, String(fns.length))),
+                node(rKey, { className: 'folder l2', onclick: () => toggle(rKey) }, h('span', { className: 'caret' }, ic(state.open[rKey] ? 'down' : 'chev', 'tiny')), h('span', { className: 'label' }, L('routines')), h('span', { className: 'count muted' }, String(fns.length))),
                 state.open[rKey] && fns.map((f) => node(`f:${c.id}:${s.name}:${f.name}(${f.sig})`, { className: 'routine l3', title: `${f.kind} ${f.name}(${f.sig || ''})`, ondblclick: () => openCode(c.id, s.name, f.name, f.kind, f.sig), onclick: () => render() },
-                  h('span', { className: 'icon' }, f.kind === 'procedure' ? 'ℙ' : 'ƒ'), h('span', { className: 'label' }, f.name), f.sig && h('span', { className: 'muted sig' }, `(${f.sig})`))),
+                  h('span', { className: 'icon' }, ic('fn')), h('span', { className: 'label' }, f.name), f.sig && h('span', { className: 'muted sig' }, `(${f.sig})`))),
               ],
             ]),
       ]
@@ -1174,14 +1255,19 @@ function submit(t) {
 function tableView(t) {
   const c = conn(t.connId)
   const sub = (view, label) => h('button', { className: t.view === view ? 'on' : '', onclick: () => { if (t.view !== view) { t.view = view; keepUi(); activate(t.key) } } }, label)
+  const writable = c && !c.readonly && !/VIEW/.test(t.tableType || '')
+  const toggle = (p) => () => { t.panel = t.panel === p ? null : p; render() }
   return h('section', { className: 'view tableView' },
-    h('div', { className: 'bar' },
-      h('span', { className: 'path' }, `${c ? c.name : ''} › ${t.schema} › `, h('strong', {}, t.table)),
-      h('nav', { className: 'subTabs inline' }, sub('rows', L('rows')), sub('structure', L('structure')), sub('ddl', L('ddl'))),
+    c && c.prod && h('div', { className: 'prodBanner' }, ic('shield'), L('prodBanner')),
+    h('div', { className: 'vhead' },
+      h('span', { className: 'path' }, `${c ? c.name : ''} › ${t.schema} ›`, h('strong', {}, t.table), t.count != null && h('span', { className: 'meta' }, L('lines', t.count))),
+      h('nav', { className: 'subTabs' }, sub('rows', L('rows')), sub('structure', L('structure')), sub('ddl', L('ddl'))),
       h('span', { className: 'grow' }),
       t.view === 'rows' && autoSelect(t),
-      h('button', { onclick: () => load(t), disabled: t.busy, title: 'F5' }, '⟳ ' + L('refresh'))),
-    c && c.prod && h('div', { className: 'prodBanner' }, L('prodBanner')),
+      h('button', { onclick: () => load(t), disabled: t.busy, title: 'F5' }, ic('refresh'), L('refresh')),
+      t.view === 'rows' && h('button', { className: t.panel === 'export' ? 'on' : '', onclick: toggle('export') }, ic('dl'), L('export')),
+      t.view === 'rows' && writable && h('button', { className: t.panel === 'import' ? 'on' : '', onclick: toggle('import') }, ic('ul'), L('import')),
+      t.view === 'rows' && writable && h('button', { className: t.panel === 'generate' ? 'on' : '', onclick: toggle('generate') }, ic('sparkle'), L('generate2'))),
     t.view === 'rows' ? rowsView(t) : t.view === 'structure' ? structureView(t) : ddlView(t, t.ddl),
   )
 }
@@ -1203,38 +1289,13 @@ function rowsView(t) {
   const orderEd = lineEditor(t, 'order', t.orderBy || orderText(t), L('orderBy'), (v) => { t.orderBy = v === orderText(t) ? '' : v; if (t.orderBy) t.order = []; apply() })
   const from = (t.offset || 0) + 1
   const to = (t.offset || 0) + (r?.rows.length || 0)
+  const seg = (on, label, run) => h('button', { className: on ? 'on' : '', onclick: run }, label)
   return [
     h('div', { className: 'bar' },
       h('span', { className: 'kw' }, 'WHERE'), whereEd ? whereEd.host : null,
       h('span', { className: 'kw' }, 'ORDER BY'), orderEd ? orderEd.host : null,
-      (t.where || t.orderBy || (t.order || []).length > 0) && h('button', { title: L('clearFilters'), onclick: () => { t.where = ''; t.orderBy = ''; t.order = []; apply() } }, '× ' + L('clear'))),
-    h('div', { className: 'bar' },
-      editable && h('button', { onclick: () => { t.edits.ins.unshift({}); render() } }, L('addRow')),
-      editable && h('button', { disabled: !t.g.sel.size, onclick: () => {
-        const auto = new Set((t.meta?.columns || []).filter((x) => x.auto).map((x) => x.name))
-        for (const i of t.g.sel) t.edits.ins.unshift(Object.fromEntries(r.columns.map((col, ci) => [col.name, r.rows[i][ci]]).filter(([name, v]) => !auto.has(name) && !(v && typeof v === 'object'))))
-        render()
-      } }, L('dupRow')),
-      editable && h('button', { disabled: !t.g.sel.size, title: 'Suppr', onclick: () => markDeleted(t, view) }, L('delRows')),
-      editable && n > 0 && h('button', { className: 'primary', disabled: t.busy, onclick: () => submit(t) }, L('submit', n)),
-      editable && n > 0 && h('button', { onclick: () => { t.edits = { upd: {}, ins: [], del: [] }; t.confirm = null; render() } }, L('revert')),
-      !editable && t.meta && h('span', { className: 'muted' }, c?.readonly ? L('readonlyConn') : !pkOf(t).length ? L('noPk') : ''),
-      h('span', { className: 'grow' }),
-      r && h('span', { className: 'muted meta' }, r.rows.length ? L('page', from, to, t.count) : L('lines', 0), r.ms != null ? ` · ${r.ms} ms` : ''),
-      t.count == null && r && h('button', { disabled: t.busy, onclick: () => { t.wantCount = true; load(t) } }, L('count')),
-      h('select', { className: 'pageSize', 'aria-label': L('pageSize'), title: L('pageSize'), onchange: (e) => { t.limit = Number(e.target.value); t.offset = 0; keepUi(); load(t) } },
-        [...new Set([50, 100, 200, 500, 1000, pageSize(t)])].sort((a, b) => a - b).map((n) => h('option', { value: n, selected: n === pageSize(t) ? 'selected' : null }, L('perPage', n)))),
-      h('button', { disabled: t.busy || !t.offset, title: L('first'), 'aria-label': L('first'), onclick: () => { t.offset = 0; load(t) } }, '«'),
-      h('button', { disabled: t.busy || !t.offset, onclick: () => { t.offset = Math.max(0, (t.offset || 0) - pageSize(t)); load(t) } }, L('prev')),
-      h('button', { disabled: t.busy || !r || !r.truncated, onclick: () => { t.offset = (t.offset || 0) + pageSize(t); load(t) } }, L('next')),
-      t.count != null && h('button', { disabled: t.busy || !r || !r.truncated, title: L('last'), 'aria-label': L('last'), onclick: () => { t.offset = Math.max(0, Math.floor((t.count - 1) / pageSize(t)) * pageSize(t)); load(t) } }, '»')),
-    h('div', { className: 'bar' },
-      view && copyButton(view),
-      h('button', { onclick: () => { t.panel = t.panel === 'export' ? null : 'export'; render() } }, L('export')),
-      !/VIEW/.test(t.tableType || '') && !c?.readonly && h('button', { onclick: () => { t.panel = t.panel === 'import' ? null : 'import'; render() } }, L('import')),
-      !/VIEW/.test(t.tableType || '') && !c?.readonly && h('button', { onclick: () => { t.panel = t.panel === 'generate' ? null : 'generate'; render() } }, L('generate2')),
-      h('button', { className: t.showValue ? 'on' : '', onclick: () => { t.showValue = !t.showValue; render() } }, L('value')),
-      h('button', { onclick: () => { t.g.record = !t.g.record; render() } }, t.g.record ? L('grid') : L('record'))),
+      r && h('button', { onclick: (e) => filterMenu(e.currentTarget, t, r) }, ic('plus'), L('addFilter')),
+      (t.where || t.orderBy || (t.order || []).length > 0) && h('button', { title: L('clearFilters'), onclick: () => { t.where = ''; t.orderBy = ''; t.order = []; apply() } }, L('clear'))),
     t.panel === 'export' && exportPanel(t, { table: true }),
     t.panel === 'import' && importPanel(t),
     t.panel === 'generate' && generatePanel(t),
@@ -1242,7 +1303,58 @@ function rowsView(t) {
     t.note && h('p', { className: 'ok' }, t.note),
     t.error && h('p', { className: 'error' }, t.error),
     t.busy && !t.again ? h('p', { className: 'muted' }, L('loading')) : view && gridView(t, view),
+    editable && n > 0 && h('div', { className: 'pending' }, h('span', { className: 'dot' }), h('b', {}, L('pendingN', n)), h('span', { className: 'grow' }),
+      h('button', { className: 'small', onclick: () => previewSql(t, changes(t)) }, L('viewSql')),
+      h('button', { className: 'small', onclick: () => { t.edits = { upd: {}, ins: [], del: [] }; t.confirm = null; render() } }, L('revert')),
+      h('button', { className: 'primary small', disabled: t.busy, onclick: () => submit(t) }, L('submit', n))),
+    h('div', { className: 'foot' },
+      editable && h('button', { className: 'small', onclick: () => { t.edits.ins.unshift({}); render() } }, ic('plus'), L('addRow')),
+      editable && h('button', { className: 'small', disabled: !t.g.sel.size, onclick: () => {
+        const auto = new Set((t.meta?.columns || []).filter((x) => x.auto).map((x) => x.name))
+        for (const i of t.g.sel) t.edits.ins.unshift(Object.fromEntries(r.columns.map((col, ci) => [col.name, r.rows[i][ci]]).filter(([name, v]) => !auto.has(name) && !(v && typeof v === 'object'))))
+        render()
+      } }, L('dupRow')),
+      editable && h('button', { className: 'small', disabled: !t.g.sel.size, title: 'Suppr', onclick: () => markDeleted(t, view) }, L('delRows')),
+      !editable && t.meta && h('span', { className: 'meta' }, c?.readonly ? [ic('lock', 'tiny'), ' ', L('readonlyConn')] : !pkOf(t).length ? L('noPk') : ''),
+      view && copyButton(view),
+      h('span', { className: 'grow' }),
+      h('div', { className: 'seg' },
+        seg(!t.showValue && !t.g.record, L('grid'), () => { t.showValue = false; t.g.record = false; render() }),
+        seg(t.showValue, L('value'), () => { t.showValue = !t.showValue; render() }),
+        seg(t.g.record, L('record'), () => { t.g.record = !t.g.record; render() })),
+      r && h('span', { className: 'meta' }, r.rows.length ? L('page', from, to, t.count) : L('lines', 0), r.ms != null ? ` · ${r.ms} ms` : ''),
+      t.count == null && r && h('button', { className: 'small', disabled: t.busy, onclick: () => { t.wantCount = true; load(t) } }, L('count')),
+      h('button', { className: 'mini', disabled: t.busy || !t.offset, title: L('first'), 'aria-label': L('first'), onclick: () => { t.offset = 0; load(t) } }, '«'),
+      h('button', { className: 'mini', disabled: t.busy || !t.offset, onclick: () => { t.offset = Math.max(0, (t.offset || 0) - pageSize(t)); load(t) } }, L('prev')),
+      h('button', { className: 'mini', disabled: t.busy || !r || !r.truncated, onclick: () => { t.offset = (t.offset || 0) + pageSize(t); load(t) } }, L('next')),
+      t.count != null && h('button', { className: 'mini', disabled: t.busy || !r || !r.truncated, title: L('last'), 'aria-label': L('last'), onclick: () => { t.offset = Math.max(0, Math.floor((t.count - 1) / pageSize(t)) * pageSize(t)); load(t) } }, '»'),
+      h('select', { className: 'pageSize', 'aria-label': L('pageSize'), title: L('pageSize'), onchange: (e) => { t.limit = Number(e.target.value); t.offset = 0; keepUi(); load(t) } },
+        [...new Set([50, 100, 200, 500, 1000, pageSize(t)])].sort((a, b) => a - b).map((n) => h('option', { value: n, selected: n === pageSize(t) ? 'selected' : null }, L('perPage', n))))),
   ]
+}
+
+function filterMenu(button, t, r) {
+  menuAt(button, [{ head: true, label: L('addFilter') }, ...r.columns.map((col, ci) => ({ label: col.name, run: () => {
+    t.valuesFor = { col: col.name, ci, button }
+    send('values', { id: t.connId, schema: t.schema, table: t.table, column: col.name, tab: t.key })
+  } }))])
+}
+
+function valuesMenu(t, items) {
+  const p = t.valuesFor
+  t.valuesFor = null
+  if (!p || !document.contains(p.button)) return
+  const seen = items || [...new Set((t.result?.rows || []).map((row) => plain(row[p.ci])).filter((v) => v != null))].slice(0, 20)
+  const add = (cond) => { t.where = t.where ? `(${t.where}) AND ${cond}` : cond; t.offset = 0; t.count = null; keepUi(); load(t) }
+  const name = qi(t.connId, p.col)
+  menuAt(p.button, [
+    { head: true, label: L('filterOn', p.col) },
+    { label: `${p.col} IS NULL`, run: () => add(`${name} IS NULL`) },
+    { label: `${p.col} IS NOT NULL`, run: () => add(`${name} IS NOT NULL`) },
+    seen.length && '-',
+    seen.length && { head: true, label: L('valuesSeen') },
+    ...seen.map((v) => ({ label: `= ${String(v).slice(0, 60)}`, run: () => add(`${name} = ${lit(v)}`) })),
+  ])
 }
 
 function exportPanel(t, { sql, table }) {
@@ -1494,77 +1606,111 @@ function field(label, input, hint) {
 
 function openForm(c) {
   const key = c && c.id ? `form:${c.id}` : `form:new:${Date.now()}`
-  openTab({ key, kind: 'form', draft: c ? JSON.parse(JSON.stringify(c)) : { name: '', type: 'postgresql', host: '', port: '', database: '', user: '', params: '', ssh: null, k8s: null, prod: false, readonly: false, color: '' }, password: '' })
+  openTab({ key, kind: 'form', draft: c ? JSON.parse(JSON.stringify(c)) : { name: '', type: 'postgresql', host: 'localhost', port: '', database: '', user: '', params: '', ssl: 'prefer', timeout: 10, schema: '', ssh: null, k8s: null, prod: false, readonly: false, color: '' }, password: '' })
+}
+
+const PICKS = ['databases', 'schemas', 'ssh-hosts', 'ssh-keys', 'kube']
+
+function pick(t, kind, value, set, extra = {}, mono = true) {
+  const ask = (e) => {
+    t.picking = { kind, set, anchor: `${kind}:${extra.level || ''}` }
+    send(kind, { ...extra, conn: t.draft, password: t.password, tab: t.key })
+    e.currentTarget.classList.add('on')
+  }
+  return h('div', { className: 'hostport' },
+    h('input', { value: value ?? '', placeholder: L('choose'), style: mono ? 'font-family: var(--mono)' : null, oninput: (e) => set(e.target.value) }),
+    h('button', { className: 'iconBtn', 'data-pick': `${kind}:${extra.level || ''}`, title: L('dbHint'), 'aria-label': L('dbHint'), onclick: ask }, ic('down')))
+}
+
+function picked(t, msg) {
+  const p = t.picking
+  if (!p || p.kind !== msg.type) return
+  t.picking = null
+  const anchor = document.querySelector(`[data-pick="${p.anchor}"]`)
+  const items = (msg.items || []).map((x) => (typeof x === 'object' ? x : { name: String(x) })).map((x) => ({ ...x, current: x.current || (msg.current && x.name === msg.current) }))
+  if (!anchor) return
+  anchor.classList.remove('on')
+  menuAt(anchor, items.length ? items.map((x) => ({ label: x.current ? `${x.name} · ${L('current')}` : x.name, run: () => { p.set(x.name); render() } })) : [{ head: true, label: L('none') }])
 }
 
 function formView(t) {
   const d = t.draft
-  const set = (k) => (e) => { d[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value }
-  const setSsh = (k) => (e) => { d.ssh = { ...(d.ssh || { host: '', port: '', user: '', key: '' }), [k]: e.target.value } }
-  const setK8s = (k) => (e) => { d.k8s = { ...(d.k8s || { context: '', namespace: '', resource: '', port: '' }), [k]: e.target.value } }
-  const via = d.k8s ? 'k8s' : d.ssh ? 'ssh' : ''
   const gone = !KEPT.includes(d.type)
   const busy = t.busy
   const act = (type) => () => { t.busy = true; t.error = t.note = ''; send(type, { conn: d, password: t.password, tab: t.key }); render() }
+  const sec = (title, ...rows) => [h('h4', { className: 'cap' }, title), h('div', { className: 'oblock' }, rows)]
+  const row = (label, help, ctrl, cls = '') => h('div', { className: `orow ${cls}` }, h('div', { className: 'ol' }, h('b', {}, label), help && h('small', {}, help)), h('div', { className: 'oc' }, ctrl))
+  const seg = (opts, cur, set) => h('div', { className: 'seg' }, opts.map(([v, label]) => h('button', { className: v === cur ? 'on' : '', onclick: () => { set(v); render() } }, label)))
+  const stepper = (value, set, step, min, max, unit = '') => h('div', { className: 'stepper' },
+    h('button', { onclick: () => { set(Math.max(min, (Number(value) || 0) - step)); render() } }, '−'), h('span', {}, `${value}${unit}`),
+    h('button', { onclick: () => { set(Math.min(max, (Number(value) || 0) + step)); render() } }, '+'))
+  const via = d.k8s ? 'k8s' : d.ssh ? 'ssh' : 'direct'
+  const ssl = (d.ssl || 'prefer').startsWith('verify') ? 'verify' : d.ssl || 'prefer'
+  const port = d.port || PORTS[d.type]
+  const remove = d.id && h('button', { className: 'danger' + (t.removing ? ' armed' : ''), disabled: busy, onclick: () => {
+    if (!t.removing) { t.removing = true; return render() }
+    t.busy = true
+    send('delete', { id: d.id, tab: t.key })
+    render()
+  } }, ic('trash'), t.removing ? L('confirmRemove') : L('remove'))
+  if (gone) return h('section', { className: 'view form' },
+    h('div', { className: 'etitle' }, h('h2', {}, d.name)),
+    h('div', { className: 'testbar err' }, L('dropped', TYPES[d.type] || d.type)),
+    h('div', { className: 'efoot' }, remove))
   return h('section', { className: 'view form' },
-    field(L('name'), h('input', { value: d.name, oninput: set('name') })),
-    gone
-      ? h('p', { className: 'error' }, L('dropped', TYPES[d.type] || d.type))
-      : [
-          field(L('type'), h('select', { onchange: (e) => { d.type = e.target.value; render() } }, KEPT.map((k) => h('option', { value: k, selected: d.type === k ? 'selected' : null }, TYPES[k])))),
-          !d.k8s && h('div', { className: 'row' },
-            field(L('host'), h('input', { value: d.host, placeholder: '127.0.0.1', oninput: set('host') })),
-            field(L('port'), h('input', { value: d.port, placeholder: PORTS[d.type], oninput: set('port'), className: 'short' }))),
-          h('div', { className: 'row' },
-            field(L('database'), h('input', { value: d.database, oninput: set('database') })),
-            field(L('user'), h('input', { value: d.user, oninput: set('user') }))),
-          field(L('password'), h('input', { type: 'password', value: t.password, placeholder: d.id ? L('unchanged') : '', oninput: (e) => { t.password = e.target.value } }), L('passwordHint')),
-          field(L('params'), h('input', { value: d.params, placeholder: d.type === 'mysql' ? 'sslMode=trust' : 'sslmode=require', oninput: set('params') }), L('paramsHint')),
-          field(L('tunnel'), h('select', { onchange: (e) => {
-            d.ssh = e.target.value === 'ssh' ? d.ssh || { host: '', port: '', user: '', key: '' } : null
-            d.k8s = e.target.value === 'k8s' ? d.k8s || { context: '', namespace: '', resource: '', port: '' } : null
-            render()
-          } }, [['', L('noTunnel')], ['ssh', 'SSH'], ['k8s', 'Kubernetes']].map(([v, label]) => h('option', { value: v, selected: via === v ? 'selected' : null }, label)))),
-          d.ssh && h('div', { className: 'sshBox' },
-            h('div', { className: 'row' },
-              field(L('sshHost'), h('input', { value: d.ssh.host, placeholder: 'bastion', oninput: setSsh('host') })),
-              field(L('sshPort'), h('input', { value: d.ssh.port, placeholder: '22', oninput: setSsh('port'), className: 'short' }))),
-            h('div', { className: 'row' },
-              field(L('sshUser'), h('input', { value: d.ssh.user, oninput: setSsh('user') })),
-              field(L('sshKey'), h('input', { value: d.ssh.key, placeholder: '~/.ssh/id_ed25519', oninput: setSsh('key') })))),
-          d.k8s && h('div', { className: 'sshBox' },
-            h('div', { className: 'row' },
-              field(L('k8sContext'), h('input', { value: d.k8s.context, placeholder: L('k8sCurrent'), oninput: setK8s('context') })),
-              field(L('k8sNamespace'), h('input', { value: d.k8s.namespace, placeholder: 'default', oninput: setK8s('namespace') }))),
-            h('div', { className: 'row' },
-              field(L('k8sResource'), h('input', { value: d.k8s.resource, placeholder: 'svc/postgres', oninput: setK8s('resource') })),
-              field(L('k8sPort'), h('input', { value: d.k8s.port, placeholder: PORTS[d.type], oninput: setK8s('port'), className: 'short' }))),
-            h('p', { className: 'muted hint' }, L('k8sHint'))),
-        ],
-    h('div', { className: 'field' }, h('span', {}, L('color')),
-      h('div', { className: 'swatches', role: 'radiogroup', 'aria-label': L('color') },
-        [['', L('noColor'), null], ...Object.entries(COLORS).map(([k, v]) => [k, v[fr ? 0 : 1], v[2]])].map(([k, label, hex]) => h('button', {
+    h('div', { className: 'etitle' }, tone(d) && h('span', { className: 'swatch', style: `--conn: ${tone(d)}` }), h('h2', {}, d.name || L('add')), marks(d)),
+    h('h4', { className: 'cap' }, L('secEngine')),
+    h('div', { className: 'engines' }, KEPT.map((k) => h('button', { className: 'engine' + (d.type === k ? ' on' : ''), onclick: () => { if (d.type !== k) { d.type = k; d.port = ''; d.database = '' } render() } },
+      logo(k, true), h('span', {}, h('b', {}, TYPES[k]), h('small', {}, L('defaultPort', PORTS[k])))))),
+    sec(L('secIdentity'),
+      row(L('name'), L('nameHint'), h('input', { value: d.name, oninput: (e) => { d.name = e.target.value } })),
+      row(L('prodLabel'), L('prodHelp'), h('input', { type: 'checkbox', role: 'switch', checked: d.prod, onchange: (e) => { d.prod = e.target.checked; if (d.prod && !d.color) d.color = 'red'; render() } })),
+      row(L('color'), L('colorHelp'), h('div', { className: 'swatches', role: 'radiogroup', 'aria-label': L('color') },
+        [...Object.entries(COLORS).map(([k, v]) => [k, v[fr ? 0 : 1], v[2]]), ['', L('noColor'), null]].map(([k, label, hex]) => h('button', {
           className: 'swatchPick' + ((d.color || '') === k ? ' on' : '') + (hex ? '' : ' none'), role: 'radio', 'aria-checked': (d.color || '') === k ? 'true' : 'false',
           'aria-label': label, title: label, style: hex ? `--conn: ${hex}` : null, onclick: () => { d.color = k; render() },
-        })))),
-    h('label', { className: 'check prodCheck' }, h('input', { type: 'checkbox', checked: d.prod, onchange: (e) => { d.prod = e.target.checked; if (d.prod && !d.color) d.color = 'red'; render() } }), L('prodBox')),
-    h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: !!d.readonly, onchange: set('readonly') }), L('roBox')),
-    t.error && h('p', { className: 'error' }, t.error),
-    t.note && h('p', { className: 'ok' }, t.note),
-    h('div', { className: 'bar' },
-      !gone && h('button', { disabled: busy, onclick: act('test') }, L('test')),
-      !gone && h('button', { className: 'primary', disabled: busy, onclick: act('save') }, L('save')),
-      d.id && !gone && h('button', { disabled: busy, onclick: () => openForm({ ...d, id: '', name: `${d.name} (2)` }) }, L('duplicate')),
-      d.id && h('button', { className: t.removing ? 'danger' : '', disabled: busy, onclick: () => {
-        if (!t.removing) {
-          t.removing = true
-          return render()
-        }
-        t.busy = true
-        send('delete', { id: d.id, tab: t.key })
-        render()
-      } }, t.removing ? L('confirmRemove') : L('remove')),
-      busy && h('span', { className: 'muted' }, L('loading'))))
+        }, hex ? null : ic('x', 'tiny')))))),
+    sec(L('secServer'),
+      !d.k8s && row(L('host'), d.ssh ? L('hostHint') : '', h('div', { className: 'hostport' },
+        h('input', { value: d.host, placeholder: '127.0.0.1', style: 'font-family: var(--mono)', oninput: (e) => { d.host = e.target.value } }),
+        stepper(port, (v) => { d.port = String(v) }, 1, 1, 65535))),
+      row(L('user'), '', h('input', { value: d.user, oninput: (e) => { d.user = e.target.value } })),
+      row(L('password'), L('passwordHint'), h('input', { type: 'password', value: t.password, placeholder: d.id ? L('unchanged') : '', oninput: (e) => { t.password = e.target.value } })),
+      row(L('database'), L('dbHint'), pick(t, 'databases', d.database, (v) => { d.database = v })),
+      row([ic('lock'), L('roLabel')], L('roHelp'), h('input', { type: 'checkbox', role: 'switch', checked: !!d.readonly, onchange: (e) => { d.readonly = e.target.checked; render() } }))),
+    sec(L('secNetwork'),
+      row(L('via'), '', seg([['direct', L('direct')], ['ssh', L('sshTunnel')], ['k8s', 'Kubernetes']], via, (v) => {
+        d.ssh = v === 'ssh' ? d.ssh || { host: '', port: '', user: '', key: '' } : null
+        d.k8s = v === 'k8s' ? d.k8s || { context: '', namespace: '', resource: '', port: '' } : null
+      })),
+      d.ssh && [
+        row(L('sshHost'), L('sshHostHint'), pick(t, 'ssh-hosts', d.ssh.host, (v) => { d.ssh.host = v }), 'sub'),
+        row(L('sshUser'), '', h('input', { value: d.ssh.user, oninput: (e) => { d.ssh.user = e.target.value } }), 'sub'),
+        row(L('sshPort'), '', stepper(d.ssh.port || 22, (v) => { d.ssh.port = String(v) }, 1, 1, 65535), 'sub'),
+        row(L('sshKey'), L('sshKeyHint'), pick(t, 'ssh-keys', d.ssh.key, (v) => { d.ssh.key = v }), 'sub'),
+      ],
+      d.k8s && [
+        row(L('k8sContext'), L('k8sContextHint'), pick(t, 'kube', d.k8s.context, (v) => { d.k8s.context = v }, { level: 'contexts' }), 'sub'),
+        row(L('k8sNamespace'), '', pick(t, 'kube', d.k8s.namespace, (v) => { d.k8s.namespace = v }, { level: 'namespaces', context: d.k8s.context }), 'sub'),
+        row(L('k8sResource'), L('k8sResourceHint'), pick(t, 'kube', d.k8s.resource, (v) => { d.k8s.resource = v }, { level: 'resources', context: d.k8s.context, namespace: d.k8s.namespace }), 'sub'),
+        row(L('k8sPort'), '', pick(t, 'kube', d.k8s.port, (v) => { d.k8s.port = v }, { level: 'ports', context: d.k8s.context, namespace: d.k8s.namespace, resource: d.k8s.resource }), 'sub'),
+        h('div', { className: 'onote' }, L('k8sHint')),
+      ]),
+    sec(L('secSecurity'),
+      row(L('ssl'), L('sslHelp')[ssl], seg([['disable', L('sslOff')], ['prefer', L('sslPrefer')], ['require', L('sslRequire')], ['verify', L('sslVerify')]], ssl, (v) => { d.ssl = v === 'verify' ? 'verify-full' : v })),
+      ssl === 'verify' && row(L('sslName'), L('sslNameHint'), h('input', { type: 'checkbox', role: 'switch', checked: d.ssl === 'verify-full', onchange: (e) => { d.ssl = e.target.checked ? 'verify-full' : 'verify-ca'; render() } }), 'sub'),
+      row(L('timeout'), L('timeoutHint'), stepper(d.timeout || 10, (v) => { d.timeout = v }, 5, 5, 60, ' s')),
+      d.type === 'postgresql' && row(L('schemaDefault'), L('dbHint'), pick(t, 'schemas', d.schema, (v) => { d.schema = v })),
+      d.params && row(L('params'), L('paramsLeft'), [h('code', {}, d.params), h('button', { className: 'iconBtn', title: L('remove'), 'aria-label': L('remove'), onclick: () => { d.params = ''; render() } }, ic('x'))])),
+    t.error && h('div', { className: 'testbar err' }, t.error),
+    t.note && h('div', { className: 'testbar ok' }, ic('check'), t.note),
+    h('div', { className: 'efoot' },
+      remove,
+      d.id && h('button', { disabled: busy, onclick: () => openForm({ ...d, id: '', name: `${d.name} (2)` }) }, L('duplicate')),
+      h('span', { className: 'grow' }),
+      busy && h('span', { className: 'meta' }, L('loading')),
+      h('button', { disabled: busy, onclick: act('test') }, ic('plug'), L('test')),
+      h('button', { className: 'primary', disabled: busy, onclick: act('save') }, L('save'))))
 }
 
 
@@ -1658,7 +1804,7 @@ function refreshDashboard(t) {
 }
 
 function dashboardData(t, result) {
-  const d = (t.dash ||= { samples: [], every: 5 })
+  const d = (t.dash ||= { samples: [], every: 0 })
   const prev = d.samples[d.samples.length - 1]
   const values = {}
   for (const [k, v] of Object.entries(result.stats)) {
@@ -1693,7 +1839,7 @@ function dashboardView(t) {
   return [
     h('div', { className: 'bar' },
       h('label', { className: 'check' }, L('refreshEvery'), ' ', h('select', { onchange: (e) => { t.dash.every = Number(e.target.value) } },
-        [0, 2, 5, 10, 30].map((s) => h('option', { value: s, selected: (d?.every ?? 5) === s ? 'selected' : null }, s ? `${s} s` : L('never'))))),
+        [0, 2, 5, 10, 30].map((s) => h('option', { value: s, selected: (d?.every ?? 0) === s ? 'selected' : null }, s ? `${s} s` : L('never'))))),
       h('button', { disabled: t.busy, onclick: () => refreshDashboard(t) }, '⟳ ' + L('refresh'))),
     !last && h('p', { className: 'muted' }, L('loading')),
     last && h('div', { className: 'tiles' }, keys.map((k) => {
@@ -1993,11 +2139,23 @@ function tabTitle(t) {
 }
 
 function welcome() {
+  const via = (c) => c.k8s && c.k8s.resource ? [ic('tunnel', 'tiny'), 'Kubernetes ', h('code', {}, [c.k8s.context, c.k8s.resource].filter(Boolean).join(' › '))]
+    : c.ssh && c.ssh.host ? [ic('tunnel', 'tiny'), 'SSH ', h('code', {}, c.ssh.host)]
+      : [h('code', {}, `${c.host || 'localhost'}${c.port ? ':' + c.port : ''}`)]
   return h('div', { className: 'welcome' },
-    h('p', { className: 'muted' }, state.conns.length ? L('welcome') : L('empty')),
-    h('div', { className: 'bar' },
-      state.conns.map((c) => h('button', { onclick: () => openConsole(c.id) }, `${L('console')} · ${c.name}`)),
-      h('button', { className: state.conns.length ? '' : 'primary', onclick: () => openForm(null) }, '+ ' + L('add'))))
+    h('h1', {}, L('panelTitle')),
+    h('p', {}, state.conns.length ? L('homeHint', state.conns.length) : L('empty')),
+    h('div', { className: 'cards' },
+      ordered().map((c) => h('div', { ...dragProps(c), className: 'ccard', style: tone(c) ? `--conn: ${tone(c)}` : null },
+        h('div', { className: 'cctop' }, logo(c.type),
+          h('div', { className: 'ccname' }, h('b', {}, c.name), marks(c), h('small', {}, `${TYPES[c.type] || c.type}${c.database ? ' · ' + c.database : ''}`)),
+          h('button', { className: 'iconBtn', title: '…', 'aria-label': '…', onclick: (e) => connMenu(e, c) }, ic('more'))),
+        KEPT.includes(c.type) && h('div', { className: 'ccvia' }, via(c)),
+        KEPT.includes(c.type) && h('div', { className: 'ccact' },
+          h('button', { className: 'small', onclick: () => { state.open[`c:${c.id}`] = true; if (!state.trees[c.id]) loadTree(c.id); keepUi(); render() } }, ic('table'), L('tables')),
+          h('button', { className: 'small', onclick: () => openConsole(c.id) }, ic('term'), L('console')),
+          h('button', { className: 'small', onclick: () => openTool('dashboard', c.id) }, ic('gauge'), L('dashboard'))))),
+      h('button', { className: 'ccard add', onclick: () => openForm(null) }, ic('plus', 'big'), h('b', {}, L('add')), h('small', {}, L('addHint')))))
 }
 
 function main() {
@@ -2009,18 +2167,13 @@ function main() {
           : t.kind === 'diagram' ? diagramView(t)
             : t.kind === 'tool' ? toolView(t)
             : formView(t)
-  const color = t && tone(conn(t.connId))
-  if (color) {
-    view.classList.add('toned')
-    view.style.setProperty('--conn', color)
-  }
   return h('main', { className: 'mainArea' },
-    state.tabs.length > 0 && h('nav', { className: 'tabs', role: 'tablist' }, state.tabs.map((x) => {
+    h('nav', { className: 'tabs', role: 'tablist' }, h('div', { className: 'tab home' + (t ? '' : ' on'), title: L('home'), role: 'tab', onclick: () => { state.active = null; keepUi(); render() } }, ic('grid')), state.tabs.map((x) => {
       const c = conn(x.connId)
       const on = x.key === state.active
-      return h('div', { className: 'tab' + (on ? ' on' : '') + (c && c.prod ? ' prodTab' : '') + (tone(c) ? ' toned' : ''), style: tone(c) ? `--conn: ${tone(c)}` : null, role: 'tab', 'aria-selected': on ? 'true' : 'false', title: tabTitle(x), onclick: () => activate(x.key), onauxclick: (e) => e.button === 1 && closeTab(x.key) },
-        tone(c) && h('span', { className: 'swatch' }),
-        h('span', { className: 'tabName' }, tabTitle(x)), x.busy && h('span', { className: 'spin' }, '◌'), h('button', { className: 'close', title: L('close'), 'aria-label': L('close'), onclick: (e) => { e.stopPropagation(); closeTab(x.key) } }, '×'))
+      return h('div', { className: 'tab' + (on ? ' on' : '') + (c && c.prod ? ' prodTab' : ''), style: tone(c) ? `--conn: ${tone(c)}` : null, role: 'tab', 'aria-selected': on ? 'true' : 'false', title: tabTitle(x), onclick: () => activate(x.key), onauxclick: (e) => e.button === 1 && closeTab(x.key) },
+        ic(x.kind === 'console' ? 'term' : x.kind === 'table' ? 'table' : x.kind === 'diagram' ? 'diagram' : x.kind === 'code' ? 'fn' : x.kind === 'tool' ? ({ dashboard: 'gauge', builder: 'wand' }[x.tool] || 'db') : 'gear'),
+        h('span', { className: 'tabName' }, tabTitle(x)), x.busy && h('span', { className: 'spin' }, '◌'), h('button', { className: 'close', title: L('close'), 'aria-label': L('close'), onclick: (e) => { e.stopPropagation(); closeTab(x.key) } }, ic('x', 'tiny')))
     })),
     view)
 }
@@ -2074,6 +2227,7 @@ squadron.on((msg) => {
       const ui = msg.ui || {}
       state.open = ui.open || {}
       state.masks = ui.masks || {}
+      state.order = ui.order || []
       // 0.1.0 had one console per connection, keyed `console:<id>`.
       state.tabs = (ui.tabs || []).filter((x) => conn(x.connId)).map((x) => ({ ...x, n: x.n || 1, key: x.kind === 'console' ? `console:${x.connId}:${x.n || 1}` : x.key, edits: { upd: {}, ins: [], del: [] }, g: { sel: new Set(), cell: null, record: false, find: '' } }))
       const keys = state.tabs.map((x) => x.key)
@@ -2246,6 +2400,16 @@ squadron.on((msg) => {
         t.exportNote = L('exported', msg.result.path, msg.result.rows, msg.result.partial)
       }
       return render()
+    case 'values':
+      if (t) valuesMenu(t, msg.items)
+      return
+    case 'databases':
+    case 'schemas':
+    case 'ssh-hosts':
+    case 'ssh-keys':
+    case 'kube':
+      if (t) picked(t, msg)
+      return
     case 'tested':
       if (t) {
         t.busy = false
@@ -2275,6 +2439,15 @@ squadron.on((msg) => {
         return render()
       }
       if (msg.for === 'sql') return toast(msg.message)
+      if (msg.for === 'values') {
+        if (t) valuesMenu(t, null)
+        return
+      }
+      if (PICKS.includes(msg.for)) {
+        if (t) t.picking = null
+        document.querySelectorAll('[data-pick].on').forEach((x) => x.classList.remove('on'))
+        return toast(L('listFailed', msg.message.split('\n')[0]))
+      }
       if (msg.for === 'check') {
         if (t) {
           t.checking = null

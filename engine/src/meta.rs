@@ -108,6 +108,23 @@ pub fn tree(c: &mut Db) -> Res<Map<String, Value>> {
     Ok(r)
 }
 
+pub fn names(c: &mut Db, what: &str) -> Res<Vec<String>> {
+    let sql = match c.kind {
+        Kind::Pg if what == "databases" => "SELECT datname FROM pg_database WHERE NOT datistemplate ORDER BY 1",
+        Kind::Pg => "SELECT nspname FROM pg_namespace ORDER BY 1",
+        Kind::My => "SHOW DATABASES",
+    };
+    Ok(c.column(sql)?.into_iter().filter(|n| !hidden(n)).collect())
+}
+
+pub fn values(c: &mut Db, schema: &str, table: &str, column: &str) -> Res<Vec<String>> {
+    if column.is_empty() {
+        return Err(t!("Aucune colonne.", "No column.").into());
+    }
+    let col = c.q(column);
+    c.column(&format!("SELECT DISTINCT {col} FROM {} WHERE {col} IS NOT NULL ORDER BY 1 LIMIT 50", c.table(schema, table)?))
+}
+
 pub fn tables(c: &mut Db, schema: &str) -> Res<Map<String, Value>> {
     let list: Vec<Value> = table_rows(c, Some(schema))?.iter().map(|r| json!({ "name": s(r, 1), "type": s(r, 2) })).collect();
     let mut r = ok();

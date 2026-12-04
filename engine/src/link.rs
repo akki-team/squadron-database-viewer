@@ -288,7 +288,11 @@ pub fn open(data: &Path, conn: &Value, write: bool, password: Option<String>, tu
         .prefer_socket(false)
         .tcp_connect_timeout(Some(Duration::from_secs(p.timeout)))
         .ssl_opts(ssl);
-    let mut db = Db::my(mysql::Conn::new(opts)?, host, port);
+    let conn = match mysql::Conn::new(opts.clone()) {
+        Err(mysql::Error::DriverError(mysql::DriverError::TlsNotSupported)) if p.tls == Tls::Prefer => mysql::Conn::new(opts.ssl_opts(None))?,
+        r => r?,
+    };
+    let mut db = Db::my(conn, host, port);
     db.version = db.one("SELECT VERSION()")?.unwrap_or_default();
     db.maria = db.version.to_lowercase().contains("mariadb");
     let _ = db.batch(&if db.maria { format!("SET SESSION max_statement_time = {left}") } else { format!("SET SESSION max_execution_time = {}", left * 1000) });
@@ -451,5 +455,11 @@ mod tests {
         assert_eq!(params("mysql", "sslMode=trust").unwrap().tls, Tls::Trust);
         assert!(params("postgresql", "sslfactory=x").is_err());
         assert!(params("postgresql", "sslmode=nope").is_err());
+        for (ssl, tls) in [("disable", Tls::Off), ("prefer", Tls::Prefer), ("require", Tls::Trust), ("verify-ca", Tls::Ca), ("verify-full", Tls::Full)] {
+            let pg = params("postgresql", &format!("ApplicationName=x&sslmode={ssl}&connectTimeout=10&currentSchema=s")).unwrap();
+            assert_eq!((pg.tls, pg.timeout, pg.schema.as_deref(), pg.app.as_str()), (tls, 10, Some("s"), "x"));
+            let my = params("mysql", &format!("sslMode={ssl}&connectTimeout=10000")).unwrap();
+            assert_eq!((my.tls, my.timeout), (tls, 10));
+        }
     }
 }
