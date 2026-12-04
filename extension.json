@@ -16,12 +16,12 @@
   "native": { "crate": "engine", "bin": "sq-db" },
   "permissions": {
     "exec": [
-      { "program": "./bin/sq-db-linux-x64", "secrets": true },
-      { "program": "./bin/sq-db-linux-arm64", "secrets": true },
-      { "program": "./bin/sq-db-macos-x64", "secrets": true },
-      { "program": "./bin/sq-db-macos-arm64", "secrets": true },
-      { "program": "./bin/sq-db-windows-x64.exe", "secrets": true },
-      { "program": "./bin/sq-db-windows-arm64.exe", "secrets": true }
+      "./bin/sq-db-linux-x64",
+      "./bin/sq-db-linux-arm64",
+      "./bin/sq-db-macos-x64",
+      "./bin/sq-db-macos-arm64",
+      "./bin/sq-db-windows-x64.exe",
+      "./bin/sq-db-windows-arm64.exe"
     ]
   },
   "contributes": {

@@ -105,6 +105,9 @@ fn walk(var: &str) {
     assert!(set["rows"][0][2]["image"].as_str().unwrap().starts_with("data:image/png;base64,"));
     assert_eq!(set["rows"][0][3], "it's \\ ok");
     assert!(set["columns"][0]["type"].as_str().unwrap().to_lowercase().contains("int"), "{set}");
+    let big = if pg { "SELECT decode(repeat('ff', 4100000), 'hex') AS big, decode('89504e470d0a1a0a00', 'hex') AS small" } else { "SELECT CAST(REPEAT(0xff, 4100000) AS BINARY) AS big, 0x89504e470d0a1a0a00 AS small" };
+    let r = script(&data, &conn, &[big], false);
+    assert!(r["results"][0]["sets"][0]["rows"][0][1]["image"].is_string(), "a large value must not spend the pictures' budget");
     let r = script(&data, &conn, &[&format!("SELECT o.id, c.email FROM {schema}.orders o JOIN {schema}.customers c ON c.id = o.customer_id")], false);
     assert!(r["results"][0]["sets"][0]["source"].is_null());
 

@@ -23,7 +23,8 @@ fn cell(col: &Col, v: &Cell) -> Value {
     if col.binary {
         let mut out = json!({ "cut": t!("(binaire, {} octets)", "(binary, {} bytes)", v.len()) });
         if let Some(mime) = text::mime(v) {
-            if IMAGES.fetch_sub(v.len() as i64, Ordering::Relaxed) >= v.len() as i64 {
+            let n = v.len() as i64;
+            if IMAGES.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |b| (b >= n).then_some(b - n)).is_ok() {
                 out["image"] = json!(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(v)));
             }
         }
