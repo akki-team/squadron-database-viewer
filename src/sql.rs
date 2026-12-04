@@ -45,6 +45,15 @@ pub fn check(c: &Conn) -> Result<(), String> {
             if c.user.trim().is_empty() || c.user.len() > 64 || c.user.chars().any(char::is_control) {
                 return Err(t!("Indiquez l’utilisateur.", "Give the user."));
             }
+            if !c.ssl.as_deref().is_some_and(|s| SSL.contains(&s)) {
+                return Err(t!("Mode TLS inconnu.", "Unknown TLS mode."));
+            }
+            if !c.timeout.is_some_and(|t| (1..=60).contains(&t)) {
+                return Err(t!("Délai de connexion invalide : de 1 à 60 secondes.", "Invalid connection timeout: 1 to 60 seconds."));
+            }
+            if c.schema.as_deref().is_some_and(|s| s.len() > 63 || s.chars().any(|ch| ch.is_whitespace() || ch.is_control() || "&;=".contains(ch))) {
+                return Err(t!("Schéma par défaut invalide.", "Invalid default schema."));
+            }
             if c.params.chars().any(|ch| ch.is_whitespace() || ch.is_control()) {
                 return Err(t!("Paramètres invalides : sans espace, comme sslmode=require&connectTimeout=5.", "Invalid parameters: no spaces, such as sslmode=require&connectTimeout=5."));
             }
@@ -84,6 +93,58 @@ pub fn check(c: &Conn) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+pub const SSL: [&str; 5] = ["disable", "prefer", "require", "verify-ca", "verify-full"];
+
+pub fn settle(c: &mut Conn) {
+    if c.ssl.is_none() && c.timeout.is_none() && c.schema.is_none() {
+        let pg = c.kind == "postgresql";
+        let mut kept = Vec::new();
+        for kv in c.params.trim_start_matches(['?', ';']).split(['&', ';']).filter(|s| !s.is_empty()) {
+            let (k, v) = kv.split_once('=').unwrap_or((kv, ""));
+            let k = k.to_ascii_lowercase();
+            let v_low = v.to_ascii_lowercase().replace('_', "-");
+            let ssl = match (k.as_str(), v_low.as_str()) {
+                ("sslmode", "disable" | "disabled" | "false") => Some("disable"),
+                ("sslmode", "allow" | "prefer" | "preferred") => Some("prefer"),
+                ("sslmode", "require" | "required" | "trust" | "true") | ("trustservercertificate", "true") => Some("require"),
+                ("sslmode", "verify-ca") => Some("verify-ca"),
+                ("sslmode", "verify-full" | "verify-identity") | ("ssl" | "usessl", "true") => Some("verify-full"),
+                ("ssl" | "usessl", _) => Some("disable"),
+                _ => None,
+            };
+            match (ssl, k.as_str(), v.parse::<u64>()) {
+                (Some(s), _, _) => c.ssl = Some(s.into()),
+                (_, "connecttimeout", Ok(n)) => c.timeout = Some(if pg { n } else { n.div_ceil(1000) }.clamp(1, 60)),
+                (_, "currentschema", _) if pg => c.schema = Some(v.into()),
+                _ => kept.push(kv),
+            }
+        }
+        c.params = kept.join("&");
+        if c.kind == "mysql" {
+            c.ssl.get_or_insert_with(|| "disable".into());
+        }
+        c.timeout.get_or_insert(15);
+    }
+    c.ssl.get_or_insert_with(|| "prefer".into());
+    c.timeout.get_or_insert(10);
+    c.schema.get_or_insert_default();
+}
+
+pub fn params(c: &Conn) -> String {
+    let ssl = c.ssl.as_deref().unwrap_or("prefer");
+    let timeout = c.timeout.unwrap_or(10);
+    let mut list: Vec<String> = Some(c.params.trim_start_matches(['?', ';']).to_string()).filter(|p| !p.is_empty()).into_iter().collect();
+    if c.kind == "postgresql" {
+        list.push(format!("sslmode={ssl}&connectTimeout={timeout}"));
+        if let Some(s) = c.schema.as_deref().filter(|s| !s.is_empty()) {
+            list.push(format!("currentSchema={s}"));
+        }
+    } else {
+        list.push(format!("sslMode={ssl}&connectTimeout={}", timeout * 1000));
+    }
+    list.join("&")
 }
 
 pub fn dropped(kind: &str) -> Option<String> {
@@ -142,7 +203,48 @@ mod tests {
     use crate::{K8s, Ssh};
 
     fn pg() -> Conn {
-        Conn { name: "Prod shop".into(), kind: "postgresql".into(), host: "db.akki.fr".into(), port: "5432".into(), database: "shop".into(), user: "app".into(), ..Default::default() }
+        let mut c = Conn { name: "Prod shop".into(), kind: "postgresql".into(), host: "db.akki.fr".into(), port: "5432".into(), database: "shop".into(), user: "app".into(), ..Default::default() };
+        settle(&mut c);
+        c
+    }
+
+    fn old(kind: &str, params: &str) -> Conn {
+        let mut c: Conn = serde_json::from_value(serde_json::json!({ "type": kind, "params": params })).unwrap();
+        settle(&mut c);
+        c
+    }
+
+    #[test]
+    fn saved_params_move_to_fields() {
+        let c = old("postgresql", "?sslmode=verify-full&connectTimeout=5&currentSchema=shop&ApplicationName=me");
+        assert_eq!((c.ssl.as_deref(), c.timeout, c.schema.as_deref(), c.params.as_str()), (Some("verify-full"), Some(5), Some("shop"), "ApplicationName=me"));
+        let c = old("mysql", "sslMode=VERIFY_IDENTITY;connectTimeout=2500;tcpKeepAlive=true");
+        assert_eq!((c.ssl.as_deref(), c.timeout, c.params.as_str()), (Some("verify-full"), Some(3), "tcpKeepAlive=true"));
+        assert_eq!(old("mysql", "useSsl=true").ssl.as_deref(), Some("verify-full"));
+        assert_eq!(old("mysql", "trustServerCertificate=true").ssl.as_deref(), Some("require"));
+        assert_eq!(old("mysql", "currentSchema=x").params, "currentSchema=x");
+        assert_eq!(old("postgresql", "sslmode=nope&connectTimeout=x").params, "sslmode=nope&connectTimeout=x");
+        let c = old("postgresql", "");
+        assert_eq!((c.ssl.as_deref(), c.timeout, c.schema.as_deref()), (Some("prefer"), Some(15), Some("")));
+        let c = old("mysql", "");
+        assert_eq!((c.ssl.as_deref(), c.timeout), (Some("disable"), Some(15)));
+        let mut kept = Conn { ssl: Some("require".into()), params: "sslmode=disable".into(), ..Default::default() };
+        settle(&mut kept);
+        assert_eq!((kept.ssl.as_deref(), kept.params.as_str()), (Some("require"), "sslmode=disable"));
+    }
+
+    #[test]
+    fn fields_compose_the_engine_params() {
+        let c = Conn { ssl: Some("require".into()), timeout: Some(5), schema: Some("shop".into()), params: "ApplicationName=me".into(), ..pg() };
+        assert_eq!(params(&c), "ApplicationName=me&sslmode=require&connectTimeout=5&currentSchema=shop");
+        assert_eq!(params(&pg()), "sslmode=prefer&connectTimeout=15");
+        let my = Conn { kind: "mysql".into(), ssl: Some("verify-ca".into()), timeout: Some(3), schema: Some("ignored".into()), ..pg() };
+        assert_eq!(params(&my), "sslMode=verify-ca&connectTimeout=3000");
+        let round = old("postgresql", "sslmode=require&connectTimeout=7&currentSchema=s&ApplicationName=x");
+        assert_eq!(params(&round), "ApplicationName=x&sslmode=require&connectTimeout=7&currentSchema=s");
+        assert!(check(&Conn { ssl: Some("on".into()), ..pg() }).is_err());
+        assert!(check(&Conn { timeout: Some(0), ..pg() }).is_err());
+        assert!(check(&Conn { schema: Some("a&sslmode=disable".into()), ..pg() }).is_err());
     }
 
     #[test]

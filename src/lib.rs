@@ -53,6 +53,9 @@ pub struct Conn {
     pub user: String,
     pub file: String,
     pub params: String,
+    pub ssl: Option<String>,
+    pub timeout: Option<u64>,
+    pub schema: Option<String>,
     pub ssh: Option<Ssh>,
     pub k8s: Option<K8s>,
     pub prod: bool,
@@ -92,7 +95,15 @@ fn put<T: Serialize>(key: &str, value: &T) -> Result<(), String> {
 
 // With `exec`, `agent.project` is the project's folder: stable, and shared by its worktrees.
 fn connections(project: &str) -> Vec<Conn> {
-    get(&format!("connections:{project}")).unwrap_or_default()
+    let mut list: Vec<Conn> = get(&format!("connections:{project}")).unwrap_or_default();
+    list.iter_mut().for_each(sql::settle);
+    list
+}
+
+fn form(m: &Value) -> Result<Conn, String> {
+    let mut conn: Conn = serde_json::from_value(m["conn"].clone()).map_err(|e| t!("Connexion illisible : {e}", "Unreadable connection: {e}"))?;
+    sql::settle(&mut conn);
+    Ok(conn)
 }
 
 fn connection(project: &str, id: &str) -> Result<Conn, String> {
@@ -130,7 +141,7 @@ fn engine(mut request: Value) -> Result<Value, String> {
 }
 
 fn engine_conn(c: &Conn) -> Value {
-    json!({ "type": c.kind, "host": c.host, "port": c.port, "database": c.database, "user": c.user, "params": c.params, "ssh": c.ssh, "k8s": c.k8s })
+    json!({ "type": c.kind, "host": c.host, "port": c.port, "database": c.database, "user": c.user, "params": sql::params(c), "ssh": c.ssh, "k8s": c.k8s })
 }
 
 
@@ -163,7 +174,7 @@ fn consoles(id: &str) -> serde_json::Map<String, Value> {
 }
 
 fn save(project: &str, m: &Value) -> Result<Value, String> {
-    let mut conn: Conn = serde_json::from_value(m["conn"].clone()).map_err(|e| t!("Connexion illisible : {e}", "Unreadable connection: {e}"))?;
+    let mut conn = form(m)?;
     sql::check(&conn)?;
     let password = m["password"].as_str().filter(|p| !p.is_empty());
     let mut list = connections(project);
@@ -244,11 +255,32 @@ fn answer(kind: &str, agent: &Agent, m: &Value) -> Result<Value, String> {
             json!({ "type": "deleted", "id": id, "connections": list })
         }
         "test" => {
-            let conn: Conn = serde_json::from_value(m["conn"].clone()).map_err(|e| e.to_string())?;
+            let conn = form(m)?;
             sql::check(&conn)?;
             let password = m["password"].as_str().filter(|p| !p.is_empty());
             let r = engine(json!({ "action": "test", "conn": engine_conn(&conn), "password": password }))?;
             json!({ "type": "tested", "server": r["server"] })
+        }
+        "databases" | "schemas" => {
+            let conn = form(m)?;
+            sql::check(&Conn { name: "-".into(), ..conn.clone() })?;
+            let password = m["password"].as_str().filter(|p| !p.is_empty());
+            let r = engine(json!({ "action": kind, "conn": engine_conn(&conn), "password": password }))?;
+            json!({ "type": kind, "items": r["items"] })
+        }
+        "values" => {
+            let conn = connection(project, &id)?;
+            let r = engine(request("values", &conn, m, &["schema", "table", "column"]))?;
+            json!({ "type": "values", "id": id, "schema": m["schema"], "table": m["table"], "column": m["column"], "items": r["items"] })
+        }
+        "ssh-hosts" | "ssh-keys" => json!({ "type": kind, "items": engine(json!({ "action": kind }))?["items"] }),
+        "kube" => {
+            let mut r = json!({ "action": "kube" });
+            for k in ["level", "context", "namespace", "resource"] {
+                r[k] = m[k].clone();
+            }
+            let a = engine(r)?;
+            json!({ "type": "kube", "level": m["level"], "context": m["context"], "namespace": m["namespace"], "resource": m["resource"], "items": a["items"], "current": a["current"] })
         }
         "tree" => {
             let conn = connection(project, &id)?;

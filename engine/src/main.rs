@@ -20,6 +20,7 @@ macro_rules! t {
 mod actions;
 mod db;
 mod link;
+mod local;
 mod meta;
 mod text;
 #[cfg(test)]
@@ -80,6 +81,9 @@ pub fn handle(data: &Path, req: &Value) -> Res<Map<String, Value>> {
             link::save_password(data, conn, override_pw.as_deref())?;
             return Ok(ok());
         }
+        "ssh-hosts" => return Ok(local::items(local::ssh_hosts(&link::home().join(".ssh")))),
+        "ssh-keys" => return Ok(local::items(local::ssh_keys(&link::home().join(".ssh")))),
+        "kube" => return local::kube(req),
         _ => {}
     }
     let kind = str(conn, "type");
@@ -90,7 +94,17 @@ pub fn handle(data: &Path, req: &Value) -> Res<Map<String, Value>> {
     let write = yes(req, "write") || action == "check" && kind == "mysql";
     let start = Instant::now();
     let mut tunnels = link::Tunnels::default();
-    let mut c = link::open(data, conn, write, override_pw.clone(), &mut tunnels)?;
+    let mut c = if action == "databases" && kind == "postgresql" && str(conn, "database").is_empty() {
+        let pw = match override_pw.clone() {
+            Some(p) => Some(p),
+            None => link::read_password(data, conn)?,
+        };
+        let mut any = conn.clone();
+        any["database"] = json!("postgres");
+        link::open(data, &any, write, pw, &mut tunnels)?
+    } else {
+        link::open(data, conn, write, override_pw.clone(), &mut tunnels)?
+    };
     let mut r = match action.as_str() {
         "test" => {
             let mut r = ok();
@@ -102,6 +116,8 @@ pub fn handle(data: &Path, req: &Value) -> Res<Map<String, Value>> {
         "columns" => meta::columns(&mut c, &str(req, "schema"), &str(req, "table"))?,
         "ddl" => meta::ddl(&mut c, &str(req, "schema"), &str(req, "name"), &str(req, "kind"), &str(req, "sig"))?,
         "schema" => meta::schema(&mut c, &str(req, "schema"))?,
+        "databases" | "schemas" => local::items(meta::names(&mut c, &action)?),
+        "values" => local::items(meta::values(&mut c, &str(req, "schema"), &str(req, "table"), &str(req, "column"))?),
         "rows" => actions::rows(&mut c, req)?,
         "script" => actions::script(&mut c, req)?,
         "check" => actions::check(&mut c, req)?,

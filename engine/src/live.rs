@@ -135,6 +135,17 @@ fn walk(var: &str) {
     let rows = must(&data, json!({ "action": "rows", "conn": conn, "schema": schema, "table": "customers", "where": "email LIKE 'ana%'" }));
     assert_eq!(rows["rows"].as_array().unwrap().len(), 1);
 
+    let values = |column: &str| must(&data, json!({ "action": "values", "conn": conn, "schema": schema, "table": "customers", "column": column }))["items"].clone();
+    assert_eq!(values("email"), json!(["ana@example.com", "bob@example.com"]));
+    assert_eq!(values("note"), json!(["it's \\ ok"]));
+    let unsaved = json!({ "type": conn["type"], "host": conn["host"], "port": conn["port"], "database": "", "user": conn["user"], "params": conn["params"] });
+    let dbs = must(&data, json!({ "action": "databases", "conn": unsaved, "password": "pw" }));
+    assert!(dbs["items"].as_array().unwrap().contains(&json!(if pg { "postgres" } else { "shop" })), "{dbs}");
+    assert!(!dbs["items"].as_array().unwrap().iter().any(|d| d == "template0" || d == "information_schema"), "{dbs}");
+    let schemas = must(&data, json!({ "action": "schemas", "conn": conn, "password": "pw" }));
+    assert!(schemas["items"].as_array().unwrap().contains(&json!(schema)), "{schemas}");
+    assert!(!schemas["items"].as_array().unwrap().iter().any(|s| s == "pg_catalog" || s == "information_schema"), "{schemas}");
+
     let ddl = must(&data, json!({ "action": "ddl", "conn": conn, "schema": schema, "name": "orders", "kind": "table" }));
     assert!(ddl["ddl"].as_str().unwrap().contains("customer_id"), "{ddl}");
     let sch = must(&data, json!({ "action": "schema", "conn": conn, "schema": schema }));

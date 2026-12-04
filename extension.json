@@ -1,6 +1,6 @@
 {
   "id": "db",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "api": 1,
   "squadron": ">=0.80.0",
   "name": {
