@@ -2,9 +2,11 @@
 
 - Nouvelle apparence, dans le style de Squadron : un arbre avec les logos PostgreSQL et MySQL/MariaDB, un cadenas pour les connexions en lecture seule et une pastille PROD, un accueil avec une carte par connexion, des onglets teintés par leur connexion.
 - Les connexions se réordonnent en les glissant dans l’arbre ou sur l’accueil, ou avec Monter / Descendre.
-- Le formulaire de connexion est rangé en sections (moteur, identité, serveur, accès réseau, chiffrement et délais), avec des interrupteurs à la place des cases à cocher. Les bases, les schémas, les hôtes et clés SSH, les contextes, namespaces, ressources et ports Kubernetes se choisissent dans des listes lues sur le serveur ou sur ce poste. Le chiffrement et le délai ne se tapent plus en paramètres.
+- Le formulaire de connexion est rangé en sections (moteur, identité, serveur, accès réseau, chiffrement et délais), avec des interrupteurs à la place des cases à cocher.
+- Les bases, les schémas, les hôtes et clés SSH, et les contextes, namespaces, ressources et ports Kubernetes se choisissent dans des listes lues sur le serveur ou sur ce poste. Le chiffrement et le délai ne se tapent plus.
 - Dans une table, « Filtre » ajoute une condition à partir d’une colonne et de l’une de ses valeurs ; les lignes WHERE et ORDER BY restent comme avant. Le pied de la table passe de la grille à la valeur ou à la vue fiche.
-- Les connexions enregistrées marchent comme avant : leurs paramètres deviennent les nouveaux champs (chiffrement, délai, schéma par défaut), celles en MySQL/MariaDB sans chiffrement restent sans chiffrement et le délai reste de 15 s ; un paramètre sans champ s’affiche dans le formulaire et peut être retiré.
+- Les connexions enregistrées marchent comme avant : leurs paramètres deviennent les nouveaux champs (chiffrement, délai, schéma).
+- Celles en MySQL/MariaDB sans chiffrement restent sans chiffrement et le délai reste de 15 s ; un paramètre sans champ s’affiche dans le formulaire et peut être retiré.
 - Le tableau de bord ne s’actualise plus tout seul tant que vous ne choisissez pas d’intervalle.
 
 ## 0.5.0 · 2026-12-04
