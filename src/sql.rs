@@ -28,13 +28,11 @@ pub fn check(c: &Conn) -> Result<(), String> {
     if name.is_empty() || name.chars().count() > 60 || name.chars().any(char::is_control) {
         return Err(t!("Donnez un nom à la connexion (60 caractères au plus).", "Give the connection a name (60 characters at most)."));
     }
+    if let Some(e) = dropped(&c.kind) {
+        return Err(e);
+    }
     match c.kind.as_str() {
-        "sqlite" => {
-            if !path_like(&c.file) {
-                return Err(t!("Le fichier SQLite est un chemin complet, comme ~/projet/base.sqlite.", "The SQLite file is a full path, such as ~/project/base.sqlite."));
-            }
-        }
-        "postgresql" | "mysql" | "oracle" | "sqlserver" => {
+        "postgresql" | "mysql" => {
             if !c.host.is_empty() && !host_like(&c.host) {
                 return Err(t!("Hôte invalide : lettres, chiffres, points et tirets.", "Invalid host: letters, digits, dots and dashes."));
             }
@@ -88,6 +86,20 @@ pub fn check(c: &Conn) -> Result<(), String> {
     Ok(())
 }
 
+pub fn dropped(kind: &str) -> Option<String> {
+    let name = match kind {
+        "sqlite" => "SQLite",
+        "sqlserver" => "SQL Server",
+        "oracle" => "Oracle",
+        _ => return None,
+    };
+    Some(t!(
+        "Les connexions {} ne sont plus prises en charge depuis la version 0.5.0 de l’extension : seuls PostgreSQL et MySQL/MariaDB le sont. Supprimez cette connexion.",
+        "{} connections are no longer supported since version 0.5.0 of the extension: only PostgreSQL and MySQL/MariaDB are. Delete this connection.",
+        name
+    ))
+}
+
 pub fn password_key(c: &Conn) -> String {
     let ssh = c.ssh.as_ref().map(|s| format!("{}@{}", s.user, s.host)).unwrap_or_default();
     let k8s = c.k8s.as_ref().filter(|k| !k.resource.is_empty()).map(|k| format!("|{}/{}/{}:{}", k.context, k.namespace, k.resource, k.port)).unwrap_or_default();
@@ -121,7 +133,7 @@ pub fn is_read(sql: &str) -> bool {
         }
     }
     let word: String = s.chars().take_while(|c| c.is_ascii_alphabetic()).collect::<String>().to_lowercase();
-    matches!(word.as_str(), "select" | "with" | "show" | "explain" | "describe" | "desc" | "values" | "table" | "pragma")
+    matches!(word.as_str(), "select" | "with" | "show" | "explain" | "describe" | "desc" | "values" | "table")
 }
 
 #[cfg(test)]
@@ -148,8 +160,7 @@ mod tests {
         assert!(check(&pg()).is_ok());
         let ssh = Conn { ssh: Some(Ssh { host: "bastion".into(), user: "deploy".into(), port: "22".into(), key: "~/.ssh/id_ed25519".into() }), ..pg() };
         assert!(check(&ssh).is_ok());
-        let lite = Conn { kind: "sqlite".into(), file: "~/app/db.sqlite".into(), user: String::new(), ..pg() };
-        assert!(check(&lite).is_ok());
+        assert!(check(&Conn { kind: "mysql".into(), ..pg() }).is_ok());
     }
 
     #[test]
@@ -160,10 +171,11 @@ mod tests {
         assert!(check(&Conn { host: "db:1:evil".into(), ..pg() }).is_err());
         assert!(check(&Conn { port: "99999".into(), ..pg() }).is_err());
         assert!(check(&Conn { params: "a=1 b".into(), ..pg() }).is_err());
-        assert!(check(&Conn { kind: "sqlite".into(), file: "relative.db".into(), ..pg() }).is_err());
         assert!(check(&Conn { name: " ".into(), ..pg() }).is_err());
         assert!(check(&Conn { kind: "db2".into(), ..pg() }).is_err());
-        assert!(check(&Conn { kind: "oracle".into(), ..pg() }).is_ok());
+        for kind in ["oracle", "sqlserver", "sqlite"] {
+            assert_eq!(check(&Conn { kind: kind.into(), ..pg() }), Err(dropped(kind).unwrap()));
+        }
         assert!(check(&Conn { color: "red".into(), ..pg() }).is_ok());
         assert!(check(&Conn { color: "url(x)".into(), ..pg() }).is_err());
     }

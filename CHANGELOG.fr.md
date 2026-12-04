@@ -1,3 +1,10 @@
+## 0.5.0 · 2026-12-04
+
+- Java n’est plus nécessaire : un moteur natif, compilé par le registre pour Linux, macOS et Windows, parle aux bases. Les mots de passe enregistrés restent valables.
+- SQLite, SQL Server et Oracle ne sont plus pris en charge : une connexion de ces types le signale et ne peut plus qu’être supprimée.
+- Paramètres de connexion : `sslmode`, `connectTimeout`, `currentSchema` et `ApplicationName` pour PostgreSQL, `sslMode`, `useSsl`, `trustServerCertificate` et `connectTimeout` pour MySQL/MariaDB ; tout autre est refusé avec la liste.
+- Demande Squadron 0.80.0.
+
 ## 0.4.0 · 2026-11-24
 
 - SQL Server et Oracle, avec leur pilote JDBC téléchargé à la première utilisation ; leurs lectures tournent dans une transaction toujours annulée.
