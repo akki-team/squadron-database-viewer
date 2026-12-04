@@ -23,7 +23,8 @@ const S = {
   done: ['Exécutée.', 'Done.'], rolledBack: ['Erreur : tout le script a été annulé (transaction).', 'Error: the whole script was rolled back (transaction).'],
   stopped: ['Arrêté à cette erreur ; les requêtes d’avant sont validées.', 'Stopped at this error; the queries before it are committed.'],
   name: ['Nom', 'Name'], type: ['Type', 'Type'], host: ['Hôte', 'Host'], port: ['Port', 'Port'], database: ['Base', 'Database'], user: ['Utilisateur', 'User'],
-  password: ['Mot de passe', 'Password'], unchanged: ['inchangé', 'unchanged'], file: ['Fichier SQLite', 'SQLite file'], params: ['Paramètres JDBC', 'JDBC parameters'],
+  password: ['Mot de passe', 'Password'], unchanged: ['inchangé', 'unchanged'], params: ['Paramètres de connexion', 'Connection parameters'],
+  dropped: [(n) => `Les connexions ${n} ne sont plus prises en charge depuis la version 0.5.0 de l’extension\u00a0: seuls PostgreSQL et MySQL/MariaDB le sont. Supprimez cette connexion.`, (n) => `${n} connections are no longer supported since version 0.5.0 of the extension: only PostgreSQL and MySQL/MariaDB are. Delete this connection.`],
   paramsHint: ['Facultatif, comme sslmode=require', 'Optional, like sslmode=require'], ssh: ['Passer par un tunnel SSH', 'Through an SSH tunnel'],
   sshHost: ['Hôte SSH (ou nom de ~/.ssh/config)', 'SSH host (or a name of ~/.ssh/config)'], sshPort: ['Port SSH', 'SSH port'], sshUser: ['Utilisateur SSH', 'SSH user'],
   sshKey: ['Clé (facultative, sinon votre config et votre agent SSH)', 'Key (optional, else your SSH config and agent)'],
@@ -69,7 +70,7 @@ const S = {
   fkHint: ['Ouvrir la ligne référencée', 'Open the referenced row'],
   sessions: ['Sessions actives', 'Active sessions'], locks: ['Verrous', 'Locks'], sizes: ['Tailles des tables', 'Table sizes'], unused: ['Index jamais utilisés', 'Unused indexes'],
   settings: ['Paramètres du serveur', 'Server settings'], version: ['Version du serveur', 'Server version'], kill: ['Arrêter une requête', 'Stop a query'],
-  integrity: ['Vérifier l’intégrité', 'Check integrity'], objects: ['Objets de la base', 'Database objects'], status: ['Statut du serveur', 'Server status'],
+  status: ['Statut du serveur', 'Server status'],
   cutValue: ['Valeur coupée ou binaire : non modifiable ici.', 'Cut or binary value: not editable here.'], cutKey: ['Clé coupée ou binaire : modifiez cette ligne depuis la console.', 'Cut or binary key: change this row from the console.'],
   copyCols: ['Copier les noms des colonnes', 'Copy the column names'], cutNote: ['valeur coupée à 2 000 caractères', 'value cut to 2,000 characters'],
   close: ['Fermer', 'Close'], color: ['Couleur des onglets et de l’arbre', 'Colour of the tabs and the tree'], noColor: ['Aucune', 'None'], firstCol: ['Valeurs de la 1re colonne (IN …)', 'Values of the first column (IN …)'], colNames: ['Noms des colonnes', 'Column names'],
@@ -80,8 +81,6 @@ const S = {
   editableFrom: [(t) => `Modifiable\u00a0: les lignes viennent de ${t}`, (t) => `Editable: the rows come from ${t}`],
   paramsAsk: ['Valeurs des paramètres, en SQL tel quel (42, \'texte\', NULL)\u00a0:', 'Parameter values, as SQL (42, \'text\', NULL):'],
   dumpHint: ['Le dump passe par pg_dump ou mysqldump\u00a0: celui du poste s’il convient, sinon l’image Docker officielle de la même version que le serveur.', 'The dump goes through pg_dump or mysqldump: this computer’s if it fits, otherwise the official Docker image of the server’s version.'],
-  dumpSqlite: ['Une copie cohérente du fichier SQLite (VACUUM INTO), même pendant que la base sert.', 'A consistent copy of the SQLite file (VACUUM INTO), even while the database is in use.'],
-  dumpNone: ['Pas de dump intégré pour Oracle ni SQL Server\u00a0: utilisez Data Pump (expdp) ou sqlpackage.', 'No built-in dump for Oracle or SQL Server: use Data Pump (expdp) or sqlpackage.'],
   dumpWhat: ['Contenu', 'Content'], dumpAll: ['Structure et données', 'Structure and data'], dumpSchema: ['Structure seule', 'Structure only'], dumpData: ['Données seules', 'Data only'],
   dumpGo: ['Lancer le dump', 'Start the dump'], dumped: [(f, b, tool) => `Dump écrit\u00a0: ${f} (${b}, ${tool})`, (f, b, tool) => `Dump written: ${f} (${b}, ${tool})`],
   refreshEvery: ['Actualiser toutes les', 'Refresh every'],
@@ -95,7 +94,6 @@ const S = {
   sameSchemas: ['Mêmes tables, mêmes colonnes.', 'Same tables, same columns.'],
   compareDialects: ['Deux moteurs différents\u00a0: leurs noms de types diffèrent même pour une colonne équivalente, et le script reprend les types de la source.', 'Two different engines: their type names differ even for an equivalent column, and the script uses the source’s types.'], tableLabel: ['table', 'table'],
   migrationFor: [(n, s) => `Rendre ce schéma identique à ${n} › ${s}`, (n, s) => `Make this schema the same as ${n} › ${s}`],
-  sqliteRebuild: [(t, c) => `SQLite ne modifie pas une colonne\u00a0: recréez ${t} pour changer ${c}`, (t, c) => `SQLite cannot change a column: rebuild ${t} to change ${c}`],
   addTable: ['Ajouter une table', 'Add a table'], sqlValue: ['valeur SQL', 'SQL value'], condition: ['Condition', 'Condition'], sortBy: ['Tri', 'Sort'],
   maxRows: ['Lignes au plus', 'Rows at most'], toConsole: ['Ouvrir dans une console', 'Open in a console'],
   generateHint: ['Des lignes vraisemblables selon le nom et le type des colonnes, les clés étrangères prises parmi les lignes existantes. Tout ou rien, dans une transaction.', 'Plausible rows from the columns’ names and types, foreign keys picked among existing rows. All or nothing, in one transaction.'],
@@ -114,7 +112,8 @@ const L = (k, ...a) => {
 }
 
 const TYPES = { postgresql: 'PostgreSQL', mysql: 'MySQL / MariaDB', sqlite: 'SQLite', sqlserver: 'SQL Server', oracle: 'Oracle' }
-const PORTS = { postgresql: '5432', mysql: '3306', sqlserver: '1433', oracle: '1521' }
+const KEPT = ['postgresql', 'mysql']
+const PORTS = { postgresql: '5432', mysql: '3306' }
 const COLORS = {
   red: ['Rouge', 'Red', '#F87171'], orange: ['Orange', 'Orange', '#FB923C'], yellow: ['Jaune', 'Yellow', '#E3B341'], green: ['Vert', 'Green', '#7CC47C'],
   teal: ['Turquoise', 'Teal', '#3CC39A'], blue: ['Bleu', 'Blue', '#4FA3E0'], violet: ['Violet', 'Violet', '#A78BFA'], grey: ['Gris', 'Grey', '#A8A29E'],
@@ -172,7 +171,7 @@ function qi(id, name) {
   return dialect(id) === 'mysql' ? '`' + name.replace(/`/g, '``') + '`' : '"' + name.replace(/"/g, '""') + '"'
 }
 function qt(id, schema, table) {
-  return dialect(id) === 'sqlite' || !schema ? qi(id, table) : qi(id, schema) + '.' + qi(id, table)
+  return !schema ? qi(id, table) : qi(id, schema) + '.' + qi(id, table)
 }
 const lit = (v) => (v == null ? 'NULL' : "'" + String(v).replace(/'/g, "''") + "'")
 const plain = (v) => (v == null ? null : typeof v === 'object' ? v.cut : v)
@@ -363,7 +362,7 @@ function tableMenu(e, c, s, t) {
     { label: L('dump') + '…', run: () => openTool('dump', c.id, s.name, t.name) },
     { label: L('copyName'), run: () => copy(name) },
     '-',
-    !view && { label: L('truncate'), danger: true, run: gen(() => (c.type === 'sqlite' ? `DELETE FROM ${name};` : `TRUNCATE TABLE ${name};`)) },
+    !view && { label: L('truncate'), danger: true, run: gen(() => `TRUNCATE TABLE ${name};`) },
     { label: L('drop'), danger: true, run: gen(() => `DROP ${mat ? 'MATERIALIZED VIEW' : view ? 'VIEW' : 'TABLE'} ${name};`) },
   ])
 }
@@ -440,10 +439,7 @@ function needSchema(id, schema) {
 function defaultSchema(id) {
   const c = conn(id)
   if (!c) return ''
-  if (c.type === 'sqlite') return 'main'
   if (c.type === 'mysql') return c.database
-  if (c.type === 'sqlserver') return 'dbo'
-  if (c.type === 'oracle') return c.user.toUpperCase()
   const names = (state.trees[id]?.schemas || []).map((s) => s.name)
   return names.includes('public') || !names.length ? 'public' : names[0]
 }
@@ -511,12 +507,12 @@ function flushConsole(t) {
   }
 }
 
-const EXPLAIN = { postgresql: 'EXPLAIN ', mysql: 'EXPLAIN ', sqlite: 'EXPLAIN QUERY PLAN ' }
+const EXPLAIN = { postgresql: 'EXPLAIN ', mysql: 'EXPLAIN ' }
 
 // Same rule as the WASM: it only picks which confirmation production asks; the database enforces read-only.
 function isRead(sql) {
   const s = sql.replace(/^(\s|--[^\n]*\n?|\/\*[\s\S]*?\*\/|\()*/, '')
-  return /^(select|with|show|explain|describe|desc|values|table|pragma)\b/i.test(s)
+  return /^(select|with|show|explain|describe|desc|values|table)\b/i.test(s)
 }
 
 function ask(t, read, go, what) {
@@ -570,22 +566,7 @@ function templates(id) {
       ['version', 'SELECT VERSION();'],
       ['kill', 'KILL QUERY 0; -- remplacez 0 par l’Id vu dans « Sessions actives »'],
     ],
-    sqlserver: [
-      ['sessions', 'SELECT r.session_id, s.login_name, r.status, r.command, r.total_elapsed_time / 1000 AS secondes, q.text\nFROM sys.dm_exec_requests r JOIN sys.dm_exec_sessions s ON s.session_id = r.session_id\nCROSS APPLY sys.dm_exec_sql_text(r.sql_handle) q\nWHERE r.session_id <> @@SPID;'],
-      ['sizes', 'SELECT s.name AS schema_name, t.name AS table_name, SUM(p.rows) AS lignes\nFROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id\nJOIN sys.partitions p ON p.object_id = t.object_id AND p.index_id IN (0, 1)\nGROUP BY s.name, t.name ORDER BY lignes DESC;'],
-      ['version', 'SELECT @@VERSION;'],
-    ],
-    oracle: [
-      ['sessions', "SELECT sid, serial#, username, status, program, last_call_et FROM v$session WHERE type = 'USER';"],
-      ['sizes', "SELECT segment_name, ROUND(SUM(bytes) / 1048576, 1) AS mo FROM user_segments GROUP BY segment_name ORDER BY 2 DESC;"],
-      ['version', 'SELECT banner_full FROM v$version;'],
-    ],
-    sqlite: [
-      ['objects', 'SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name;'],
-      ['integrity', 'PRAGMA integrity_check;'],
-      ['version', 'SELECT sqlite_version();'],
-    ],
-  }[dialect(id)]
+  }[dialect(id)] || []
   return list.map(([k, sql]) => ({ label: L(k), sql }))
 }
 
@@ -1513,7 +1494,7 @@ function field(label, input, hint) {
 
 function openForm(c) {
   const key = c && c.id ? `form:${c.id}` : `form:new:${Date.now()}`
-  openTab({ key, kind: 'form', draft: c ? JSON.parse(JSON.stringify(c)) : { name: '', type: 'postgresql', host: '', port: '', database: '', user: '', file: '', params: '', ssh: null, k8s: null, prod: false, readonly: false, color: '' }, password: '' })
+  openTab({ key, kind: 'form', draft: c ? JSON.parse(JSON.stringify(c)) : { name: '', type: 'postgresql', host: '', port: '', database: '', user: '', params: '', ssh: null, k8s: null, prod: false, readonly: false, color: '' }, password: '' })
 }
 
 function formView(t) {
@@ -1522,15 +1503,15 @@ function formView(t) {
   const setSsh = (k) => (e) => { d.ssh = { ...(d.ssh || { host: '', port: '', user: '', key: '' }), [k]: e.target.value } }
   const setK8s = (k) => (e) => { d.k8s = { ...(d.k8s || { context: '', namespace: '', resource: '', port: '' }), [k]: e.target.value } }
   const via = d.k8s ? 'k8s' : d.ssh ? 'ssh' : ''
-  const lite = d.type === 'sqlite'
+  const gone = !KEPT.includes(d.type)
   const busy = t.busy
   const act = (type) => () => { t.busy = true; t.error = t.note = ''; send(type, { conn: d, password: t.password, tab: t.key }); render() }
   return h('section', { className: 'view form' },
     field(L('name'), h('input', { value: d.name, oninput: set('name') })),
-    field(L('type'), h('select', { onchange: (e) => { d.type = e.target.value; render() } }, Object.entries(TYPES).map(([k, v]) => h('option', { value: k, selected: d.type === k ? 'selected' : null }, v)))),
-    lite
-      ? field(L('file'), h('input', { value: d.file, placeholder: '~/projet/base.sqlite', oninput: set('file') }))
+    gone
+      ? h('p', { className: 'error' }, L('dropped', TYPES[d.type] || d.type))
       : [
+          field(L('type'), h('select', { onchange: (e) => { d.type = e.target.value; render() } }, KEPT.map((k) => h('option', { value: k, selected: d.type === k ? 'selected' : null }, TYPES[k])))),
           !d.k8s && h('div', { className: 'row' },
             field(L('host'), h('input', { value: d.host, placeholder: '127.0.0.1', oninput: set('host') })),
             field(L('port'), h('input', { value: d.port, placeholder: PORTS[d.type], oninput: set('port'), className: 'short' }))),
@@ -1538,7 +1519,7 @@ function formView(t) {
             field(L('database'), h('input', { value: d.database, oninput: set('database') })),
             field(L('user'), h('input', { value: d.user, oninput: set('user') }))),
           field(L('password'), h('input', { type: 'password', value: t.password, placeholder: d.id ? L('unchanged') : '', oninput: (e) => { t.password = e.target.value } }), L('passwordHint')),
-          field(L('params'), h('input', { value: d.params, placeholder: { sqlserver: 'encrypt=true;trustServerCertificate=false', oracle: '', mysql: 'useSsl=true' }[d.type] ?? 'sslmode=require', oninput: set('params') }), L('paramsHint')),
+          field(L('params'), h('input', { value: d.params, placeholder: d.type === 'mysql' ? 'sslMode=trust' : 'sslmode=require', oninput: set('params') }), L('paramsHint')),
           field(L('tunnel'), h('select', { onchange: (e) => {
             d.ssh = e.target.value === 'ssh' ? d.ssh || { host: '', port: '', user: '', key: '' } : null
             d.k8s = e.target.value === 'k8s' ? d.k8s || { context: '', namespace: '', resource: '', port: '' } : null
@@ -1571,9 +1552,9 @@ function formView(t) {
     t.error && h('p', { className: 'error' }, t.error),
     t.note && h('p', { className: 'ok' }, t.note),
     h('div', { className: 'bar' },
-      h('button', { disabled: busy, onclick: act('test') }, L('test')),
-      h('button', { className: 'primary', disabled: busy, onclick: act('save') }, L('save')),
-      d.id && h('button', { disabled: busy, onclick: () => openForm({ ...d, id: '', name: `${d.name} (2)` }) }, L('duplicate')),
+      !gone && h('button', { disabled: busy, onclick: act('test') }, L('test')),
+      !gone && h('button', { className: 'primary', disabled: busy, onclick: act('save') }, L('save')),
+      d.id && !gone && h('button', { disabled: busy, onclick: () => openForm({ ...d, id: '', name: `${d.name} (2)` }) }, L('duplicate')),
       d.id && h('button', { className: t.removing ? 'danger' : '', disabled: busy, onclick: () => {
         if (!t.removing) {
           t.removing = true
@@ -1633,10 +1614,10 @@ function connSelect(value, set) {
 
 function dumpView(t, c) {
   t.what ||= 'all'
-  const supported = c && ['postgresql', 'mysql', 'sqlite'].includes(c.type)
+  const supported = c && KEPT.includes(c.type)
   return h('div', { className: 'form' },
-    h('p', { className: 'muted hint' }, supported ? (c.type === 'sqlite' ? L('dumpSqlite') : L('dumpHint')) : L('dumpNone')),
-    supported && c.type !== 'sqlite' && field(L('dumpWhat'), h('select', { onchange: (e) => { t.what = e.target.value } },
+    h('p', { className: 'muted hint' }, supported ? L('dumpHint') : L('dropped', TYPES[c?.type] || '')),
+    supported && field(L('dumpWhat'), h('select', { onchange: (e) => { t.what = e.target.value } },
       [['all', L('dumpAll')], ['schema', L('dumpSchema')], ['data', L('dumpData')]].map(([v, label]) => h('option', { value: v, selected: t.what === v ? 'selected' : null }, label)))),
     supported && field(L('folder'), h('input', { value: t.dir || '', placeholder: L('downloads'), oninput: (e) => { t.dir = e.target.value } })),
     supported && h('div', { className: 'bar' }, h('button', { className: 'primary', disabled: t.busy, onclick: () => ask(t, true, (confirm) => {
@@ -1654,9 +1635,9 @@ const STAT = {
   size: ['Taille de la base', 'Database size'], transactions: ['Transactions par seconde', 'Transactions per second'],
   rowsRead: ['Lignes lues par seconde', 'Rows read per second'], rowsWritten: ['Lignes écrites par seconde', 'Rows written per second'],
   queries: ['Requêtes par seconde', 'Queries per second'], slow: ['Requêtes lentes par seconde', 'Slow queries per second'],
-  uptime: ['Démarré depuis (s)', 'Up for (s)'], tables: ['Tables', 'Tables'], indexes: ['Index', 'Indexes'],
+  uptime: ['Démarré depuis (s)', 'Up for (s)'],
 }
-const LISTS = { sessions: ['Sessions', 'Sessions'], locks: ['Verrous attendus', 'Locks waited for'], tables: ['Plus grosses tables', 'Largest tables'], objects: ['Objets', 'Objects'] }
+const LISTS = { sessions: ['Sessions', 'Sessions'], locks: ['Verrous attendus', 'Locks waited for'], tables: ['Plus grosses tables', 'Largest tables'] }
 const L2 = (pair) => pair[fr ? 0 : 1]
 
 function compact(n, key) {
@@ -1860,14 +1841,11 @@ function migration(t, diff) {
       const pk = l.table.columns.filter((c) => c.pk).map((c) => q(c.name))
       out.push(`CREATE TABLE ${rel(name)} (\n  ${[...l.table.columns.map(col), ...(pk.length ? [`PRIMARY KEY (${pk.join(', ')})`] : [])].join(',\n  ')}\n);`)
     } else if (l.kind === 'add') {
-      out.push(`ALTER TABLE ${rel(name)} ADD ${d === 'sqlserver' || d === 'oracle' ? '' : 'COLUMN '}${col(l.column)};`)
+      out.push(`ALTER TABLE ${rel(name)} ADD COLUMN ${col(l.column)};`)
     } else if (l.kind === 'change') {
       const c = l.column
       out.push(d === 'postgresql' ? `ALTER TABLE ${rel(name)} ALTER COLUMN ${q(c.name)} TYPE ${c.type}, ALTER COLUMN ${q(c.name)} ${c.nullable === false ? 'SET' : 'DROP'} NOT NULL;`
-        : d === 'mysql' ? `ALTER TABLE ${rel(name)} MODIFY COLUMN ${col(c)};`
-          : d === 'sqlserver' ? `ALTER TABLE ${rel(name)} ALTER COLUMN ${q(c.name)} ${c.type}${c.nullable === false ? ' NOT NULL' : ' NULL'};`
-            : d === 'oracle' ? `ALTER TABLE ${rel(name)} MODIFY (${col(c)});`
-              : `-- ${L('sqliteRebuild', name, c.name)}`)
+        : `ALTER TABLE ${rel(name)} MODIFY COLUMN ${col(c)};`)
     } else {
       out.push(l.column ? `-- ALTER TABLE ${rel(name)} DROP COLUMN ${q(l.column.name)};` : `-- DROP TABLE ${rel(name)};`)
     }
@@ -1938,12 +1916,11 @@ function builderView(t) {
 function buildSql(t) {
   const qb = t.qb
   const id = t.connId
-  const d = dialect(id)
   const ref = (k) => `${k.slice(0, k.indexOf('.'))}.${qi(id, k.slice(k.indexOf('.') + 1))}`
   const picked = Object.entries(qb.picked)
   const grouped = picked.some(([, p]) => p.agg)
   const select = picked.length ? picked.map(([k, p]) => (p.agg ? `${p.agg}(${ref(k)}) AS ${qi(id, `${p.agg.toLowerCase()}_${k.slice(k.indexOf('.') + 1)}`)}` : ref(k))).join(',\n       ') : '*'
-  const lines = [`SELECT ${d === 'sqlserver' && qb.limit ? `TOP ${qb.limit} ` : ''}${select}`]
+  const lines = [`SELECT ${select}`]
   qb.tables.forEach((x, i) => {
     const from = `${qt(id, t.schema, x.name)} ${x.alias}`
     if (!i) lines.push(`FROM ${from}`)
@@ -1955,8 +1932,7 @@ function buildSql(t) {
   if (grouped && keys.length) lines.push(`GROUP BY ${keys.join(', ')}`)
   const order = qb.order.filter((o) => o.col).map((o) => `${ref(o.col)} ${o.dir}`)
   if (order.length) lines.push(`ORDER BY ${order.join(', ')}`)
-  if (qb.limit && d === 'oracle') lines.push(`FETCH FIRST ${qb.limit} ROWS ONLY`)
-  else if (qb.limit && d !== 'sqlserver') lines.push(`LIMIT ${qb.limit}`)
+  if (qb.limit) lines.push(`LIMIT ${qb.limit}`)
   return lines.join('\n') + ';'
 }
 

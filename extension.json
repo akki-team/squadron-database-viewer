@@ -1,24 +1,27 @@
 {
   "id": "db",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "api": 1,
-  "squadron": ">=0.56.0",
+  "squadron": ">=0.80.0",
   "name": {
     "en": "Databases",
     "fr": "Bases de données"
   },
   "description": {
-    "en": "The databases of each project next to your agents: PostgreSQL, MySQL/MariaDB, SQLite, SQL Server and Oracle, an SQL editor with completion, checking and :name parameters, tables to filter and edit, dashboards, dumps, schema comparison, transfers between databases, a data generator and a visual query builder, over SSH or Kubernetes, with production asking before each query",
-    "fr": "Les bases de données de chaque projet à côté de vos agents : PostgreSQL, MySQL/MariaDB, SQLite, SQL Server et Oracle, éditeur SQL avec complétion, vérification et paramètres :nom, tables à filtrer et modifier, tableaux de bord, dumps, comparaison de schémas, transferts entre bases, générateur de données et éditeur visuel de requêtes, par SSH ou Kubernetes, la production demandant avant chaque requête"
+    "en": "The databases of each project next to your agents: PostgreSQL and MySQL/MariaDB, an SQL editor with completion, checking and :name parameters, tables to filter and edit, dashboards, dumps, schema comparison, transfers between databases, a data generator and a visual query builder, over SSH or Kubernetes, with production asking before each query",
+    "fr": "Les bases de données de chaque projet à côté de vos agents : PostgreSQL et MySQL/MariaDB, éditeur SQL avec complétion, vérification et paramètres :nom, tables à filtrer et modifier, tableaux de bord, dumps, comparaison de schémas, transferts entre bases, générateur de données et éditeur visuel de requêtes, par SSH ou Kubernetes, la production demandant avant chaque requête"
   },
   "logo": "logo.svg",
   "wasm": "target/wasm32-wasip2/release/db.wasm",
+  "native": { "crate": "engine", "bin": "sq-db" },
   "permissions": {
     "exec": [
-      "java"
-    ],
-    "network": [
-      "repo1.maven.org"
+      "./bin/sq-db-linux-x64",
+      "./bin/sq-db-linux-arm64",
+      "./bin/sq-db-macos-x64",
+      "./bin/sq-db-macos-arm64",
+      "./bin/sq-db-windows-x64.exe",
+      "./bin/sq-db-windows-arm64.exe"
     ]
   },
   "contributes": {

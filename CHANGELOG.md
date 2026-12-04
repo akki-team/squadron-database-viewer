@@ -1,3 +1,10 @@
+## 0.5.0 · 2026-12-04
+
+- Java is no longer needed: a native engine, built by the registry for Linux, macOS and Windows, talks to the databases. Saved passwords keep working.
+- SQLite, SQL Server and Oracle are no longer supported: a connection of these types says so and can only be deleted.
+- Connection parameters: `sslmode`, `connectTimeout`, `currentSchema` and `ApplicationName` for PostgreSQL, `sslMode`, `useSsl`, `trustServerCertificate` and `connectTimeout` for MySQL/MariaDB; any other one is refused with the list.
+- Needs Squadron 0.80.0.
+
 ## 0.4.0 · 2026-11-24
 
 - SQL Server and Oracle, with their JDBC drivers downloaded on first use; their reads run in a transaction that is always rolled back.

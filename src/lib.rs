@@ -16,7 +16,7 @@ mod sql;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use squadron_extension_api::{Agent, Extension, Request, host, squadron_extension};
+use squadron_extension_api::{Agent, Extension, host, squadron_extension};
 use std::cell::Cell;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -60,14 +60,6 @@ pub struct Conn {
     pub color: String,
 }
 
-const DRIVERS: [(&str, &str); 5] = [
-    ("postgresql-42.7.14.jar", "https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.14/postgresql-42.7.14.jar"),
-    ("mariadb-java-client-4.0.0.jar", "https://repo1.maven.org/maven2/org/mariadb/jdbc/mariadb-java-client/4.0.0/mariadb-java-client-4.0.0.jar"),
-    ("sqlite-jdbc-3.54.1.0.jar", "https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/3.54.1.0/sqlite-jdbc-3.54.1.0.jar"),
-    ("mssql-jdbc-13.6.2.jre11.jar", "https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/13.6.2.jre11/mssql-jdbc-13.6.2.jre11.jar"),
-    ("ojdbc11-23.26.3.0.0.jar", "https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc11/23.26.3.0.0/ojdbc11-23.26.3.0.0.jar"),
-];
-
 fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
 }
@@ -108,52 +100,37 @@ fn connection(project: &str, id: &str) -> Result<Conn, String> {
 }
 
 
-// install-engine.sh puts a dev build in the data folder; an installed extension carries its own.
-fn engine_paths(data: &str) -> Vec<String> {
-    let mut paths = vec![format!("{data}/engine/sq-db.jar")];
-    if let Some((base, _)) = data.rsplit_once("/extensions-data/") {
-        paths.push(format!("{base}/extensions/db/engine/sq-db.jar"));
-    }
-    paths
-}
-
 fn run_engine(request: &Value) -> Result<Value, String> {
     let data = host::data_dir();
-    let input = request.to_string();
-    for jar in engine_paths(&data) {
-        let lang = format!("-Duser.language={}", if en() { "en" } else { "fr" });
-        let out = host::exec_input("java", &[lang, "-jar".to_string(), jar, data.clone()], Some(&data), &input)?;
-        if out.stderr.contains("Unable to access jarfile") {
-            continue;
-        }
-        return serde_json::from_str(out.stdout.trim()).map_err(|_| {
-            let said = format!("{}\n{}", out.stdout.trim(), out.stderr.trim()).trim().to_string();
-            if said.is_empty() { t!("Le moteur s’est arrêté (code {}).", "The engine stopped (code {}).", out.code) } else { said }
-        });
-    }
-    Err(t!("Moteur introuvable : lancez ./install-engine.sh dans le dossier de l’extension.", "Engine not found: run ./install-engine.sh in the extension’s folder."))
+    let platform = host::platform();
+    let exe = if platform.starts_with("windows") { ".exe" } else { "" };
+    let out = host::exec_input(&format!("./bin/sq-db-{platform}{exe}"), &[data.clone()], Some(&data), &request.to_string()).map_err(|e| {
+        t!("Pas de moteur pour {platform} : {e}. En développement : ./build-engine.sh dans le dossier de l’extension.", "No engine for {platform}: {e}. In development: ./build-engine.sh in the extension’s folder.")
+    })?;
+    serde_json::from_str(out.stdout.trim()).map_err(|_| {
+        let said = format!("{}\n{}", out.stdout.trim(), out.stderr.trim()).trim().to_string();
+        if said.is_empty() { t!("Le moteur s’est arrêté (code {}).", "The engine stopped (code {}).", out.code) } else { said }
+    })
 }
 
 fn engine(mut request: Value) -> Result<Value, String> {
     request["lang"] = json!(if en() { "en" } else { "fr" });
-    for _ in 0..2 {
-        let answer = run_engine(&request)?;
-        if answer["ok"].as_bool() == Some(true) {
-            return Ok(answer);
-        }
-        let error = answer["error"].as_str().map_or_else(|| t!("Erreur inconnue du moteur.", "Unknown engine error."), str::to_string);
-        let Some(jar) = error.strip_prefix("missing-driver:") else { return Err(error) };
-        let (name, url) = DRIVERS.iter().find(|(n, _)| *n == jar).ok_or(t!("Pilote inconnu : {jar}", "Unknown driver: {jar}"))?;
-        let saved = host::download(&Request { method: "GET".into(), url: url.to_string(), headers: vec![], body: None }, &format!("drivers/{name}"))?;
-        if saved.status != 200 {
-            return Err(t!("Maven Central a répondu {} pour {name}.", "Maven Central answered {} for {name}.", saved.status));
+    if request["action"] != "password" {
+        for k in ["conn", "target"] {
+            if let Some(e) = request[k]["type"].as_str().and_then(sql::dropped) {
+                return Err(e);
+            }
         }
     }
-    Err(t!("Le pilote téléchargé ne correspond pas à l’empreinte attendue.", "The downloaded driver does not match its expected SHA-256."))
+    let answer = run_engine(&request)?;
+    if answer["ok"].as_bool() == Some(true) {
+        return Ok(answer);
+    }
+    Err(answer["error"].as_str().map_or_else(|| t!("Erreur inconnue du moteur.", "Unknown engine error."), str::to_string))
 }
 
 fn engine_conn(c: &Conn) -> Value {
-    json!({ "type": c.kind, "host": c.host, "port": c.port, "database": c.database, "user": c.user, "file": c.file, "params": c.params, "ssh": c.ssh, "k8s": c.k8s })
+    json!({ "type": c.kind, "host": c.host, "port": c.port, "database": c.database, "user": c.user, "params": c.params, "ssh": c.ssh, "k8s": c.k8s })
 }
 
 
@@ -194,7 +171,7 @@ fn save(project: &str, m: &Value) -> Result<Value, String> {
     if let Some(old) = &old {
         // The password file is keyed by host, port, database and user: when one of them changes, the old line goes.
         if sql::password_key(old) != sql::password_key(&conn) {
-            if password.is_none() && conn.kind != "sqlite" {
+            if password.is_none() {
                 return Err(t!("Ressaisissez le mot de passe : l’hôte, le port, la base, l’utilisateur ou le SSH a changé.", "Type the password again: the host, port, database, user or tunnel changed."));
             }
             engine(json!({ "action": "password", "conn": engine_conn(old), "password": null }))?;
@@ -258,9 +235,7 @@ fn answer(kind: &str, agent: &Agent, m: &Value) -> Result<Value, String> {
         "save" => save(project, m)?,
         "delete" => {
             let conn = connection(project, &id)?;
-            if conn.kind != "sqlite" {
-                engine(json!({ "action": "password", "conn": engine_conn(&conn), "password": null }))?;
-            }
+            engine(json!({ "action": "password", "conn": engine_conn(&conn), "password": null }))?;
             let list: Vec<Conn> = connections(project).into_iter().filter(|c| c.id != id).collect();
             put(&format!("connections:{project}"), &list)?;
             for key in [format!("history:{id}"), format!("sql:{id}")] {
