@@ -1,5 +1,6 @@
-## 0.7.1 · 2026-12-07
+## 0.8.0 · 2026-12-07
 
+- Dans le formulaire de connexion, Projets passe en bas : les projets choisis en étiquettes, un champ qui trouve un projet à la frappe, la liste groupée par dossier avec un bouton Tout ajouter par groupe.
 - Sans aucune connexion, Extensions › Bases de données affiche les logos PostgreSQL, MySQL et MariaDB et un seul bouton Nouvelle connexion, sans la recherche ni le filtre par projet.
 
 ## 0.7.0 · 2026-12-07

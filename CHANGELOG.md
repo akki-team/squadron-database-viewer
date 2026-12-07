@@ -1,5 +1,6 @@
-## 0.7.1 · 2026-12-07
+## 0.8.0 · 2026-12-07
 
+- In the connection form, Projects moves to the bottom: the chosen projects as tags, a field that finds a project as you type, the list grouped by folder with an Add all button per group.
 - With no connection yet, Extensions › Databases shows the PostgreSQL, MySQL and MariaDB logos and a single New connection button, without the search and project filter.
 
 ## 0.7.0 · 2026-12-07

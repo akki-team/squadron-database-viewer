@@ -136,7 +136,8 @@ const S = {
   searchConn: ['Chercher une connexion', 'Search a connection'], allProjects: ['Tous les projets', 'All projects'], noProject: ['Aucun projet', 'No project'],
   back: ['Toutes les connexions', 'All connections'], openedFrom: [(p) => `Ouverte depuis ${p}`, (p) => `Opened from ${p}`],
   secProjects: ['Projets', 'Projects'], projectsHint: ['Seuls ces projets voient et ouvrent la connexion', 'Only these projects see and open the connection'],
-  filterProjects: ['Filtrer les projets', 'Filter the projects'], noMatch: ['Aucun projet ne correspond.', 'No project matches.'], goneProject: ['dossier introuvable', 'folder not found'], archived: ['projet archivé', 'archived project'],
+  addProject: ['Ajouter un projet ou un groupe…', 'Add a project or a group…'], addAll: [(n) => `Tout ajouter (${n})`, (n) => `Add all ${n}`], removeProject: [(n) => `Retirer ${n}`, (n) => `Remove ${n}`],
+  noProjectYet: ['Aucun projet\u00a0: personne ne voit cette connexion.', 'No project yet: nobody sees this connection.'], noMatch: ['Aucun projet ne correspond.', 'No project matches.'], goneProject: ['dossier introuvable', 'folder not found'], archived: ['projet archivé', 'archived project'],
   removeAll: [(n) => `Elle disparaît de tous les projets${n ? ` (${n})` : ''} et son mot de passe est effacé.`, (n) => `It leaves every project${n ? ` (${n})` : ''} and its password is erased.`],
   savedConn: [(n) => `« ${n} » enregistrée.`, (n) => `“${n}” saved.`], noConn: ['Aucune connexion ne correspond.', 'No connection matches.'],
   autoHint: ['Actualisation automatique, en lecture seule. Elle attend pendant une saisie, une sélection de lignes ou des modifications en attente.', 'Automatic refresh, read-only. It waits while you type, while rows are selected or while changes are pending.'],
@@ -1687,7 +1688,6 @@ function formView(t) {
     h('div', { className: 'efoot' }, remove))
   return h('section', { className: 'view form' },
     h('div', { className: 'etitle' }, tone(d) && h('span', { className: 'swatch', style: `--conn: ${tone(d)}` }), h('h2', {}, d.name || L('add')), marks(d)),
-    PAGE && projectsSection(t),
     h('h4', { className: 'cap' }, L('secEngine')),
     h('div', { className: 'engines' }, KEPT.map((k) => h('button', { className: 'engine' + (d.type === k ? ' on' : ''), onclick: () => { if (d.type !== k) { d.type = k; d.port = ''; d.database = '' } render() } },
       logo(k, true), h('span', {}, h('b', {}, TYPES[k]), h('small', {}, L('defaultPort', PORTS[k])))))),
@@ -1731,6 +1731,7 @@ function formView(t) {
       row(L('timeout'), L('timeoutHint'), stepper(d.timeout || 10, (v) => { d.timeout = v }, 5, 5, 60, ' s')),
       d.type === 'postgresql' && row(L('schemaDefault'), L('dbHint'), pick(t, 'schemas', d.schema, (v) => { d.schema = v })),
       d.params && row(L('params'), L('paramsLeft'), [h('code', {}, d.params), h('button', { className: 'iconBtn', title: L('remove'), 'aria-label': L('remove'), onclick: () => { d.params = ''; render() } }, ic('x'))])),
+    PAGE && projectsSection(t),
     t.error && h('div', { className: 'testbar err' }, t.error),
     t.note && h('div', { className: 'testbar ok' }, ic('check'), t.note),
     t.removing && h('div', { className: 'testbar err' }, ic('trash'), L('removeAll', (d.projects || []).map((dir) => projectOf(dir).name).join(', '))),
@@ -2210,7 +2211,7 @@ function main() {
     view)
 }
 
-const pg = { conns: null, projects: [], q: '', pf: '', pq: '', form: null, from: null }
+const pg = { conns: null, projects: [], q: '', pf: '', pq: '', hi: 0, popen: false, swapping: false, form: null, from: null }
 const projectOf = (dir) => pg.projects.find((p) => p.id === dir) || { id: dir, name: dir.split(/[\\/]/).pop(), gone: true }
 
 function pageEdit(c, project) {
@@ -2219,6 +2220,8 @@ function pageEdit(c, project) {
   if (project && !draft.projects.includes(project)) draft.projects.push(project)
   pg.form = { key: 'page', kind: 'form', draft, password: '' }
   pg.pq = ''
+  pg.hi = 0
+  pg.popen = false
   render()
   document.querySelector('.pageBody')?.scrollTo(0, 0)
 }
@@ -2233,22 +2236,76 @@ function applyIntent(intent) {
   if (intent.new) return pageEdit(null, intent.project)
 }
 
+const homeDir = (dir) => dir.replace(/^(\/home|\/Users)\/[^/]+(?=\/|$)/, '~')
+const parentDir = (dir) => dir.replace(/[\\/][^\\/]*$/, '')
+const baseName = (dir) => dir.split(/[\\/]/).pop()
+
 function projectsSection(t) {
   const d = t.draft
   const q = pg.pq.toLowerCase()
-  const list = [...pg.projects.filter((p) => !p.archived || d.projects.includes(p.id)), ...d.projects.filter((dir) => !pg.projects.some((p) => p.id === dir)).map(projectOf)]
-    .filter((p) => !q || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q))
-    .sort((a, b) => d.projects.includes(b.id) - d.projects.includes(a.id) || a.name.localeCompare(b.name))
+  const known = [...pg.projects.filter((p) => !p.archived || d.projects.includes(p.id)), ...d.projects.filter((dir) => !pg.projects.some((p) => p.id === dir)).map(projectOf)]
+  const dirs = [...new Set(known.map((p) => parentDir(p.id)))]
+  const isRoot = (g) => dirs.some((x) => x !== g && x.startsWith(g) && /[\\/]/.test(x[g.length]))
+  const left = known.filter((p) => !d.projects.includes(p.id) && (!q || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q)))
+  const groups = [...new Set(left.map((p) => parentDir(p.id)))].sort((a, b) => isRoot(a) - isRoot(b) || baseName(a).localeCompare(baseName(b)))
+  const opts = []
+  const swap = (focus) => {
+    const old = document.querySelector('.projPick')
+    if (!old) return
+    const top = old.querySelector('.pdrop')?.scrollTop || 0
+    const fresh = projectsSection(t)
+    pg.swapping = true
+    old.replaceWith(fresh)
+    pg.swapping = false
+    const drop = fresh.querySelector('.pdrop')
+    if (drop) drop.scrollTop = top
+    if (focus) {
+      const i = fresh.querySelector('.combo input')
+      i.focus()
+      i.setSelectionRange(i.value.length, i.value.length)
+    }
+  }
+  const add = (ids) => { d.projects = [...d.projects, ...ids]; pg.pq = ''; pg.hi = 0; swap(true) }
+  const mark = (i) => {
+    pg.hi = i
+    document.querySelectorAll('.pdrop .opt').forEach((x, k) => x.classList.toggle('hi', k === i))
+    document.querySelector('.pdrop .opt.hi')?.scrollIntoView({ block: 'nearest' })
+  }
+  const option = (p) => {
+    const i = opts.push(p) - 1
+    return h('button', { className: 'opt' + (i === pg.hi ? ' hi' : ''), onmousedown: (e) => { e.preventDefault(); add([p.id]) }, onmouseenter: () => mark(i) },
+      h('span', { className: 'pdot', style: p.color ? `--p: ${p.color}` : null }), h('span', { className: 'oname' }, p.name), h('code', {}, baseName(p.id)))
+  }
+  const drop = pg.popen && h('div', { className: 'pdrop', onmousedown: (e) => e.preventDefault() }, groups.length ? groups.map((g) => {
+    const items = left.filter((p) => parentDir(p.id) === g).sort((a, b) => a.name.localeCompare(b.name))
+    return [
+      h('div', { className: 'ghd' }, h('b', {}, baseName(g)), h('code', {}, homeDir(g)),
+        items.length > 1 && !isRoot(g) && h('button', { className: 'small', onmousedown: (e) => { e.preventDefault(); add(items.map((p) => p.id)) } }, ic('plus', 'tiny'), L('addAll', items.length))),
+      items.map(option),
+    ]
+  }) : h('p', { className: 'meta' }, L('noMatch')))
+  pg.hi = Math.min(pg.hi, Math.max(0, opts.length - 1))
   const n = d.projects.length
-  return [
+  return h('div', { className: 'projPick' },
     h('h4', { className: 'cap' }, L('secProjects'), h('small', {}, `${n ? `${n} · ` : ''}${L('projectsHint')}`)),
-    h('div', { className: 'oblock' },
-      h('div', { className: 'orow' }, h('input', { type: 'search', className: 'wide', placeholder: L('filterProjects'), value: pg.pq, oninput: (e) => { pg.pq = e.target.value; render(); const i = document.querySelector('.orow input[type=search]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length) } })),
-      list.length ? list.map((p) => h('div', { className: 'orow' },
-        h('div', { className: 'ol' }, h('b', {}, h('span', { className: 'pdot', style: p.color ? `--p: ${p.color}` : null }), p.name), h('small', {}, h('code', {}, p.id), p.gone ? ` · ${L('goneProject')}` : p.archived ? ` · ${L('archived')}` : '')),
-        h('div', { className: 'oc' }, h('input', { type: 'checkbox', role: 'switch', 'aria-label': p.name, checked: d.projects.includes(p.id), onchange: (e) => { d.projects = e.target.checked ? [...d.projects, p.id] : d.projects.filter((x) => x !== p.id); render() } }))))
-        : h('div', { className: 'orow' }, h('span', { className: 'meta' }, L('noMatch')))),
-  ]
+    h('div', { className: 'oblock picker' },
+      n ? h('div', { className: 'chips' }, d.projects.map(projectOf).map((p) => h('span', { className: 'chip' + (p.gone || p.archived ? ' off' : ''), title: p.id },
+        h('span', { className: 'pdot', style: p.color ? `--p: ${p.color}` : null }), p.name,
+        (p.gone || p.archived) && h('small', {}, p.gone ? L('goneProject') : L('archived')),
+        h('button', { className: 'iconBtn', title: L('removeProject', p.name), 'aria-label': L('removeProject', p.name), onclick: () => { d.projects = d.projects.filter((x) => x !== p.id); swap(false) } }, ic('x', 'tiny')))))
+        : h('p', { className: 'meta' }, L('noProjectYet')),
+      h('div', { className: 'combo' },
+        h('input', { type: 'search', className: 'wide', placeholder: L('addProject'), value: pg.pq,
+          onfocus: () => { if (!pg.popen) { pg.popen = true; swap(true); document.querySelector('.pdrop')?.scrollIntoView({ block: 'nearest' }) } },
+          onblur: () => { if (!pg.swapping) { pg.popen = false; document.querySelector('.pdrop')?.remove() } },
+          oninput: (e) => { pg.pq = e.target.value; pg.hi = 0; pg.popen = true; swap(true) },
+          onkeydown: (e) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); mark(Math.max(0, Math.min(opts.length - 1, pg.hi + (e.key === 'ArrowDown' ? 1 : -1)))) }
+            else if (e.key === 'Enter' && opts[pg.hi]) { e.preventDefault(); add([opts[pg.hi].id]) }
+            else if (e.key === 'Escape' && pg.popen) { e.preventDefault(); pg.popen = false; document.querySelector('.pdrop')?.remove() }
+            else if (e.key === 'Backspace' && !e.target.value && n) { d.projects = d.projects.slice(0, -1); swap(true) }
+          } }),
+        drop)))
 }
 
 function pageList() {
@@ -2285,6 +2342,8 @@ function renderPage() {
   document.body.classList.add('pageMode')
   if (pg.conns === null) return app.replaceChildren(h('p', { className: 'muted pad' }, L('loading')))
   const f = pg.form
+  const top = pg.view === !!f ? document.querySelector('.pageBody')?.scrollTop || 0 : 0
+  pg.view = !!f
   app.replaceChildren(h('div', { className: 'pageBody' }, f
     ? h('div', { className: 'pageInner' },
         h('div', { className: 'bar' },
@@ -2293,6 +2352,7 @@ function renderPage() {
           pg.from && h('span', { className: 'meta' }, L('openedFrom', pg.from))),
         formView(f))
     : pageList()))
+  document.querySelector('.pageBody').scrollTop = top
 }
 
 function renderSide() {
