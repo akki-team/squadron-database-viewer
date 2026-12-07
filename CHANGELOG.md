@@ -1,3 +1,7 @@
+## 0.7.1 · 2026-12-07
+
+- With no connection yet, Extensions › Databases shows the PostgreSQL, MySQL and MariaDB logos and a single New connection button, without the search and project filter.
+
 ## 0.7.0 · 2026-12-07
 
 - Connections now belong to Squadron, not to one project: Extensions › Databases, in the header, lists them all, with the projects each one is tied to, and holds the connection form.
