@@ -2226,6 +2226,16 @@ function pageEdit(c, project) {
   document.querySelector('.pageBody')?.scrollTo(0, 0)
 }
 
+let formSent = ''
+function keepForm() {
+  if (pg.conns === null) return
+  const form = pg.form ? { draft: pg.form.draft, from: pg.from } : null
+  const json = JSON.stringify(form)
+  if (json !== formSent) send('form', { form })
+  formSent = json
+}
+addEventListener('input', () => PAGE && keepForm())
+
 function applyIntent(intent) {
   if (!intent) return
   send('intent-done')
@@ -2233,6 +2243,7 @@ function applyIntent(intent) {
   const c = intent.edit && pg.conns?.find((x) => x.id === intent.edit)
   if (c) return pageEdit(c, null)
   if (intent.copy) return pageEdit({ ...intent.copy, id: '' }, intent.project)
+  if (intent.new && pg.form && !pg.form.draft.id) return pageEdit(pg.form.draft, intent.project)
   if (intent.new) return pageEdit(null, intent.project)
 }
 
@@ -2338,6 +2349,7 @@ function pageList() {
 }
 
 function renderPage() {
+  keepForm()
   const app = document.getElementById('app')
   document.body.classList.add('pageMode')
   if (pg.conns === null) return app.replaceChildren(h('p', { className: 'muted pad' }, L('loading')))
@@ -2404,6 +2416,10 @@ squadron.on((msg) => {
     case 'page':
       pg.conns = msg.connections
       pg.projects = msg.projects || []
+      if (msg.form?.draft && (!msg.form.draft.id || pg.conns.some((x) => x.id === msg.form.draft.id))) {
+        pageEdit(msg.form.draft, null)
+        pg.from = msg.form.from
+      }
       if (msg.intent) applyIntent(msg.intent)
       return render()
     case 'intent':

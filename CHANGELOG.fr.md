@@ -1,3 +1,7 @@
+## 0.8.1 · 2026-12-07
+
+- Une connexion en cours de saisie dans Extensions › Bases de données est gardée : fermer la page et revenir, ou Nouvelle connexion depuis un projet, rend le formulaire tel que vous l’avez laissé, sans le mot de passe.
+
 ## 0.8.0 · 2026-12-07
 
 - Dans le formulaire de connexion, Projets passe en bas : les projets choisis en étiquettes, un champ qui trouve un projet à la frappe, la liste groupée par dossier avec un bouton Tout ajouter par groupe.
