@@ -1,4 +1,5 @@
 const me = Math.random().toString(36).slice(2)
+const PAGE = document.body.dataset.page === 'connections'
 const fr = (navigator.language || '').toLowerCase().startsWith('fr')
 
 const S = {
@@ -125,6 +126,17 @@ const S = {
   schemaDefault: ['Schéma ouvert par défaut', 'Schema opened by default'], choose: ['Choisir…', 'Choose…'], listFailed: [(m) => `Liste indisponible : ${m}`, (m) => `List unavailable: ${m}`],
   current: ['actuel', 'current'], paramsLeft: ['Gardés de l’ancienne version, envoyés tels quels au serveur', 'Kept from the previous version, sent as they are to the server'], addFilter: ['Filtre', 'Filter'], filterOn: [(c) => `Filtrer sur ${c}`, (c) => `Filter on ${c}`], valuesSeen: ['Valeurs de la colonne', 'Values of the column'],
   pendingN: [(n) => `${n} modification${n > 1 ? 's' : ''} en attente`, (n) => `${n} pending change${n > 1 ? 's' : ''}`], viewSql: ['Voir le SQL', 'See the SQL'],
+  associate: ['Associer une connexion', 'Add an existing connection'], associateHint: ['Une connexion déjà réglée, d’un autre projet', 'A connection already set up, from another project'],
+  noOther: ['Toutes les connexions sont déjà dans ce projet.', 'Every connection is already in this project.'],
+  newInPage: ['Nouvelle connexion…', 'New connection…'], newInPageHint: ['S’ouvre dans Extensions › Bases de données', 'Opens in Extensions › Databases'],
+  editInPage: ['Modifier dans Extensions', 'Edit in Extensions'], dissociate: ['Retirer de ce projet', 'Remove from this project'],
+  dissociated: [(n) => `${n} retirée de ce projet. Elle reste dans Extensions › Bases de données.`, (n) => `${n} removed from this project. It stays in Extensions › Databases.`],
+  pageHint: ['Les connexions de tous les projets. Chaque projet n’ouvre que celles qui lui sont associées.', 'The connections of every project. Each project opens only those tied to it.'],
+  searchConn: ['Chercher une connexion', 'Search a connection'], allProjects: ['Tous les projets', 'All projects'], noProject: ['Aucun projet', 'No project'],
+  back: ['Toutes les connexions', 'All connections'], openedFrom: [(p) => `Ouverte depuis ${p}`, (p) => `Opened from ${p}`],
+  secProjects: ['Projets', 'Projects'], projectsHint: ['Seuls ces projets voient et ouvrent la connexion', 'Only these projects see and open the connection'],
+  filterProjects: ['Filtrer les projets', 'Filter the projects'], noMatch: ['Aucun projet ne correspond.', 'No project matches.'], goneProject: ['dossier introuvable', 'folder not found'],
+  savedConn: [(n) => `« ${n} » enregistrée.`, (n) => `“${n}” saved.`], noConn: ['Aucune connexion pour l’instant.', 'No connection yet.'],
   autoHint: ['Actualisation automatique, en lecture seule. Elle attend pendant une saisie, une sélection de lignes ou des modifications en attente.', 'Automatic refresh, read-only. It waits while you type, while rows are selected or while changes are pending.'],
 }
 const L = (k, ...a) => {
@@ -190,7 +202,7 @@ const PATHS = {
   view: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   fn: '<path d="M10 20c2 0 2-2 2.5-8S14 4 16 4M8 10h8"/>',
   schema: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-  chev: '<path d="M9 6l6 6-6 6"/>', down: '<path d="M6 9l6 6 6-6"/>', up: '<path d="M6 15l6-6 6 6"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>', back: '<path d="M15 6l-6 6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>', up: '<path d="M6 15l6-6 6 6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', term: '<path d="M4 6l6 6-6 6M12 18h8"/>',
   more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
@@ -396,8 +408,9 @@ function connMenu(e, c) {
     { label: L('moveUp'), disabled: i <= 0, run: () => moveConn(c.id, i - 1) },
     { label: L('moveDown'), disabled: i >= list.length - 1, run: () => moveConn(c.id, i + 1) },
     { label: L('refresh'), run: () => { state.open[`c:${c.id}`] = true; loadTree(c.id); render() } },
-    { label: L('edit'), run: () => openForm(c) },
+    { label: L('editInPage'), run: () => openForm(c) },
     { label: L('duplicate'), run: () => openForm({ ...c, id: '', name: `${c.name} (2)` }) },
+    { label: L('dissociate'), run: () => { send('dissociate', { id: c.id }); toast(L('dissociated', c.name)) } },
   ])
 }
 
@@ -447,6 +460,16 @@ function tableMenu(e, c, s, t) {
   ])
 }
 
+function addMenu(button) {
+  const others = state.others || []
+  menuAt(button, [
+    { head: true, label: L('associate') },
+    ...(others.length ? others.map((x) => ({ label: `${x.name}${x.prod ? ' · PROD' : ''}${x.readonly ? ' · ' + L('roLabel') : ''}`, run: () => send('associate', { id: x.id }) })) : [{ label: L('noOther'), disabled: true, run: () => {} }]),
+    '-',
+    { label: L('newInPage'), run: () => openForm(null) },
+  ])
+}
+
 function sidebar() {
   const q = state.filter.toLowerCase()
   const hit = (name) => !q || name.toLowerCase().includes(q)
@@ -455,7 +478,7 @@ function sidebar() {
   return h('aside', { className: 'side' },
     h('div', { className: 'sideHead' },
       h('strong', {}, L('connections')),
-      h('button', { className: 'iconBtn', title: L('add'), 'aria-label': L('add'), onclick: () => openForm(null) }, ic('plus'))),
+      h('button', { className: 'iconBtn', title: L('add'), 'aria-label': L('add'), onclick: (e) => addMenu(e.currentTarget) }, ic('plus'))),
     h('input', { type: 'search', placeholder: L('filter'), 'aria-label': L('filter'), value: state.filter, oninput: (e) => { state.filter = e.target.value; renderSide() } }),
     h('div', { className: 'tree' }, state.conns && state.conns.length === 0 ? h('div', { className: 'pad' }, h('p', { className: 'muted' }, L('empty')), h('button', { className: 'primary', onclick: () => openForm(null) }, L('add'))) : items),
   )
@@ -1604,10 +1627,13 @@ function field(label, input, hint) {
   return h('label', { className: 'field' }, h('span', {}, label), input, hint && h('small', { className: 'muted' }, hint))
 }
 
+const blankConn = () => ({ name: '', type: 'postgresql', host: 'localhost', port: '', database: '', user: '', params: '', ssl: 'prefer', timeout: 10, schema: '', ssh: null, k8s: null, prod: false, readonly: false, color: '', projects: [] })
+
 function openForm(c) {
-  const key = c && c.id ? `form:${c.id}` : `form:new:${Date.now()}`
-  openTab({ key, kind: 'form', draft: c ? JSON.parse(JSON.stringify(c)) : { name: '', type: 'postgresql', host: 'localhost', port: '', database: '', user: '', params: '', ssl: 'prefer', timeout: 10, schema: '', ssh: null, k8s: null, prod: false, readonly: false, color: '' }, password: '' })
+  if (PAGE) return pageEdit(c)
+  send('open-page', { intent: !c ? { new: true } : c.id ? { edit: c.id } : { copy: c } })
 }
+
 
 const PICKS = ['databases', 'schemas', 'ssh-hosts', 'ssh-keys', 'kube']
 
@@ -1659,6 +1685,7 @@ function formView(t) {
     h('div', { className: 'efoot' }, remove))
   return h('section', { className: 'view form' },
     h('div', { className: 'etitle' }, tone(d) && h('span', { className: 'swatch', style: `--conn: ${tone(d)}` }), h('h2', {}, d.name || L('add')), marks(d)),
+    PAGE && projectsSection(t),
     h('h4', { className: 'cap' }, L('secEngine')),
     h('div', { className: 'engines' }, KEPT.map((k) => h('button', { className: 'engine' + (d.type === k ? ' on' : ''), onclick: () => { if (d.type !== k) { d.type = k; d.port = ''; d.database = '' } render() } },
       logo(k, true), h('span', {}, h('b', {}, TYPES[k]), h('small', {}, L('defaultPort', PORTS[k])))))),
@@ -2122,6 +2149,7 @@ function paramsBar(t) {
 }
 
 function resultTarget(key) {
+  if (PAGE) return key === 'page' ? pg.form : null
   const t = tab(key)
   if (t || !key || !key.includes('#set')) return t
   const [base, i] = key.split('#set')
@@ -2155,7 +2183,8 @@ function welcome() {
           h('button', { className: 'small', onclick: () => { state.open[`c:${c.id}`] = true; if (!state.trees[c.id]) loadTree(c.id); keepUi(); render() } }, ic('table'), L('tables')),
           h('button', { className: 'small', onclick: () => openConsole(c.id) }, ic('term'), L('console')),
           h('button', { className: 'small', onclick: () => openTool('dashboard', c.id) }, ic('gauge'), L('dashboard'))))),
-      h('button', { className: 'ccard add', onclick: () => openForm(null) }, ic('plus', 'big'), h('b', {}, L('add')), h('small', {}, L('addHint')))))
+      h('button', { className: 'ccard add', onclick: (e) => addMenu(e.currentTarget) }, ic('db', 'big'), h('b', {}, L('associate')), h('small', {}, L('associateHint'))),
+      h('button', { className: 'ccard add', onclick: () => openForm(null) }, ic('plus', 'big'), h('b', {}, L('add')), h('small', {}, L('newInPageHint')))))
 }
 
 function main() {
@@ -2178,6 +2207,85 @@ function main() {
     view)
 }
 
+const pg = { conns: null, projects: [], q: '', pf: '', pq: '', form: null, from: null }
+const projectOf = (dir) => pg.projects.find((p) => p.id === dir) || { id: dir, name: dir.split(/[\\/]/).pop(), gone: true }
+
+function pageEdit(c, project) {
+  const draft = c ? JSON.parse(JSON.stringify(c)) : { ...blankConn(), projects: project ? [project] : [] }
+  draft.projects ||= []
+  if (project && !draft.projects.includes(project)) draft.projects.push(project)
+  pg.form = { key: 'page', kind: 'form', draft, password: '' }
+  pg.pq = ''
+  render()
+  document.querySelector('.pageBody')?.scrollTo(0, 0)
+}
+
+function applyIntent(intent) {
+  if (!intent) return
+  send('intent-done')
+  pg.from = intent.project ? projectOf(intent.project).name : null
+  const c = intent.edit && pg.conns?.find((x) => x.id === intent.edit)
+  if (c) return pageEdit(c, null)
+  if (intent.copy) return pageEdit({ ...intent.copy, id: '' }, intent.project)
+  if (intent.new) return pageEdit(null, intent.project)
+}
+
+function projectsSection(t) {
+  const d = t.draft
+  const q = pg.pq.toLowerCase()
+  const list = [...pg.projects, ...d.projects.filter((dir) => !pg.projects.some((p) => p.id === dir)).map(projectOf)]
+    .filter((p) => !q || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q))
+    .sort((a, b) => d.projects.includes(b.id) - d.projects.includes(a.id) || a.name.localeCompare(b.name))
+  const n = d.projects.length
+  return [
+    h('h4', { className: 'cap' }, L('secProjects'), h('small', {}, `${n ? `${n} · ` : ''}${L('projectsHint')}`)),
+    h('div', { className: 'oblock' },
+      h('div', { className: 'orow' }, h('input', { type: 'search', className: 'wide', placeholder: L('filterProjects'), value: pg.pq, oninput: (e) => { pg.pq = e.target.value; render(); const i = document.querySelector('.orow input[type=search]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length) } })),
+      list.length ? list.map((p) => h('div', { className: 'orow' },
+        h('div', { className: 'ol' }, h('b', {}, h('span', { className: 'pdot', style: p.color ? `--p: ${p.color}` : null }), p.name), h('small', {}, h('code', {}, p.id), p.gone ? ` · ${L('goneProject')}` : '')),
+        h('div', { className: 'oc' }, h('input', { type: 'checkbox', role: 'switch', 'aria-label': p.name, checked: d.projects.includes(p.id), onchange: (e) => { d.projects = e.target.checked ? [...d.projects, p.id] : d.projects.filter((x) => x !== p.id); render() } }))))
+        : h('div', { className: 'orow' }, h('span', { className: 'meta' }, L('noMatch')))),
+  ]
+}
+
+function pageList() {
+  const q = pg.q.toLowerCase()
+  const list = (pg.conns || []).filter((c) => (!q || `${c.name} ${c.host} ${c.database}`.toLowerCase().includes(q)) && (!pg.pf || (c.projects || []).includes(pg.pf)))
+  const via = (c) => c.k8s && c.k8s.resource ? ` · Kubernetes ${c.k8s.context || ''}` : c.ssh && c.ssh.host ? ` · SSH ${c.ssh.host}` : ''
+  return h('div', { className: 'pageInner' },
+    h('p', { className: 'meta' }, L('pageHint')),
+    h('div', { className: 'bar' },
+      h('input', { type: 'search', className: 'wide', placeholder: L('searchConn'), value: pg.q, oninput: (e) => { pg.q = e.target.value; render(); const i = document.querySelector('.pageInner input[type=search]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length) } }),
+      h('select', { className: 'auto', onchange: (e) => { pg.pf = e.target.value; render() } },
+        h('option', { value: '' }, L('allProjects')), pg.projects.map((p) => h('option', { value: p.id, selected: pg.pf === p.id ? 'selected' : null }, p.name))),
+      h('span', { className: 'grow' }),
+      h('button', { className: 'primary', onclick: () => pageEdit(null) }, ic('plus'), L('add'))),
+    h('div', { className: 'clist' },
+      pg.conns && !list.length && h('p', { className: 'meta' }, L('noConn')),
+      list.map((c) => h('button', { className: 'crow', style: tone(c) ? `--conn: ${tone(c)}` : null, onclick: () => { pg.from = null; pageEdit(c) } },
+        logo(c.type),
+        h('span', { className: 'cmain' },
+          h('span', { className: 'cname' }, tone(c) && h('span', { className: 'swatch' }), c.name, marks(c)),
+          h('span', { className: 'cline' }, KEPT.includes(c.type) ? h('code', {}, `${c.host || 'localhost'}${c.port ? ':' + c.port : ''}/${c.database || ''}`) : L('dropped', TYPES[c.type] || c.type).split('.')[0], via(c))),
+        h('span', { className: 'cprojs' }, (c.projects || []).length ? c.projects.map((dir) => { const p = projectOf(dir); return h('span', { className: 'pchip' }, h('span', { className: 'pdot', style: p.color ? `--p: ${p.color}` : null }), p.name) }) : h('span', { className: 'meta' }, L('noProject'))),
+        ic('chev', 'dim')))))
+}
+
+function renderPage() {
+  const app = document.getElementById('app')
+  document.body.classList.add('pageMode')
+  if (pg.conns === null) return app.replaceChildren(h('p', { className: 'muted pad' }, L('loading')))
+  const f = pg.form
+  app.replaceChildren(h('div', { className: 'pageBody' }, f
+    ? h('div', { className: 'pageInner' },
+        h('div', { className: 'bar' },
+          h('button', { onclick: () => { pg.form = null; pg.from = null; render() } }, ic('back'), L('back')),
+          h('span', { className: 'grow' }),
+          pg.from && h('span', { className: 'meta' }, L('openedFrom', pg.from))),
+        formView(f))
+    : pageList()))
+}
+
 function renderSide() {
   const old = document.querySelector('.side')
   if (!old) return
@@ -2192,6 +2300,7 @@ function renderSide() {
 }
 
 function render() {
+  if (PAGE) return renderPage()
   const app = document.getElementById('app')
   if (state.conns === null) return app.replaceChildren(h('p', { className: 'muted pad' }, L('loading')))
   const scroll = document.querySelector('.tree')?.scrollTop
@@ -2219,10 +2328,29 @@ squadron.on((msg) => {
     for (const [key, ed] of editors) if (key.endsWith('#where') || key.endsWith('#order')) ed.cols = null
     return render()
   }
-  if (!msg || msg.to !== me) return
+  if (msg && msg.type === 'changed' && !PAGE) return send('list')
+  if (!msg || (!PAGE && msg.to !== me)) return
   const t = msg.tab ? resultTarget(msg.tab) : null
   switch (msg.type) {
+    case 'page':
+      pg.conns = msg.connections
+      pg.projects = msg.projects || []
+      if (msg.intent) applyIntent(msg.intent)
+      return render()
+    case 'intent':
+      applyIntent(msg.intent)
+      return render()
+    case 'list':
+      state.conns = msg.connections
+      state.others = msg.others || []
+      state.tabs = state.tabs.filter((x) => !x.connId || conn(x.connId))
+      if (!tab(state.active)) state.active = state.tabs.length ? state.tabs[0].key : null
+      keepUi()
+      return render()
+    case 'opened':
+      return
     case 'init': {
+      state.others = msg.others || []
       state.conns = msg.connections
       const ui = msg.ui || {}
       state.open = ui.open || {}
@@ -2417,6 +2545,14 @@ squadron.on((msg) => {
       }
       return render()
     case 'saved': {
+      if (PAGE) {
+        pg.conns = msg.connections
+        const c = pg.conns.find((x) => x.id === msg.id)
+        pg.form = null
+        pg.from = null
+        toast(L('savedConn', c ? c.name : ''))
+        return render()
+      }
       const fresh = !conn(msg.id)
       state.conns = msg.connections
       delete state.trees[msg.id]
@@ -2427,6 +2563,11 @@ squadron.on((msg) => {
       return
     }
     case 'deleted':
+      if (PAGE) {
+        pg.conns = msg.connections
+        pg.form = null
+        return render()
+      }
       state.conns = msg.connections
       state.tabs = state.tabs.filter((x) => x.connId !== msg.id && x.key !== msg.tab)
       if (!tab(state.active)) state.active = state.tabs.length ? state.tabs[0].key : null
@@ -2438,7 +2579,7 @@ squadron.on((msg) => {
         state.pending = state.pending.filter((p) => (p.key.startsWith(`${msg.id}:`) ? (p.run(), false) : true))
         return render()
       }
-      if (msg.for === 'sql') return toast(msg.message)
+      if (['sql', 'open-page', 'associate', 'dissociate', 'list'].includes(msg.for)) return toast(msg.message)
       if (msg.for === 'values') {
         if (t) valuesMenu(t, null)
         return
