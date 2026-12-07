@@ -1,6 +1,6 @@
 use serde_json::{Map, Value, json};
 use std::io::{Read, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
@@ -23,6 +23,7 @@ mod link;
 mod local;
 mod meta;
 mod text;
+mod warm;
 #[cfg(test)]
 mod live;
 
@@ -66,6 +67,23 @@ pub fn ok() -> Map<String, Value> {
 }
 
 pub fn handle(data: &Path, req: &Value) -> Res<Map<String, Value>> {
+    handle_with(data, req, None)
+}
+
+pub fn session(req: &Value) -> (Value, bool) {
+    let conn = &req["conn"];
+    let kind = str(conn, "type");
+    let action = str(req, "action");
+    // MariaDB refuses to prepare a write in a read-only session; a prepared statement is never run.
+    let write = yes(req, "write") || action == "check" && kind == "mysql";
+    let mut target = conn.clone();
+    if action == "databases" && kind == "postgresql" && str(conn, "database").is_empty() {
+        target["database"] = json!("postgres");
+    }
+    (target, write)
+}
+
+pub fn handle_with(data: &Path, req: &Value, warm: Option<&mut warm::Slot<warm::Warm>>) -> Res<Map<String, Value>> {
     *START.lock().unwrap() = Some(Instant::now());
     let action = str(req, "action");
     EN.store(str(req, "lang") == "en", Ordering::Relaxed);
@@ -90,20 +108,22 @@ pub fn handle(data: &Path, req: &Value) -> Res<Map<String, Value>> {
     if kind != "postgresql" && kind != "mysql" {
         return Err(t!("Type de base non pris en charge : {kind}.", "Unsupported database type: {kind}.").into());
     }
-    // MariaDB refuses to prepare a write in a read-only session; a prepared statement is never run.
-    let write = yes(req, "write") || action == "check" && kind == "mysql";
+    let (target, write) = session(req);
     let start = Instant::now();
     let mut tunnels = link::Tunnels::default();
-    let mut c = if action == "databases" && kind == "postgresql" && str(conn, "database").is_empty() {
-        let pw = match override_pw.clone() {
-            Some(p) => Some(p),
-            None => link::read_password(data, conn)?,
-        };
-        let mut any = conn.clone();
-        any["database"] = json!("postgres");
-        link::open(data, &any, write, pw, &mut tunnels)?
-    } else {
-        link::open(data, conn, write, override_pw.clone(), &mut tunnels)?
+    // The password is looked up with the connection as saved, not with the `postgres` database put in its place.
+    let pw = match override_pw.clone() {
+        Some(p) => Some(p),
+        None if target != *conn => link::read_password(data, conn)?,
+        None => None,
+    };
+    let mut owned;
+    let c = match warm.zip(warm::pooled(req)) {
+        Some((slot, key)) => &mut slot.take(&key, |w| warm::reset(w, &target, write), || warm::open(data, &target, write, pw))?.db,
+        None => {
+            owned = link::open(data, &target, write, pw, &mut tunnels)?;
+            &mut owned
+        }
     };
     let mut r = match action.as_str() {
         "test" => {
@@ -111,28 +131,28 @@ pub fn handle(data: &Path, req: &Value) -> Res<Map<String, Value>> {
             r.insert("server".into(), json!(c.server()));
             r
         }
-        "tree" => meta::tree(&mut c)?,
-        "tables" => meta::tables(&mut c, &str(req, "schema"))?,
-        "columns" => meta::columns(&mut c, &str(req, "schema"), &str(req, "table"))?,
-        "ddl" => meta::ddl(&mut c, &str(req, "schema"), &str(req, "name"), &str(req, "kind"), &str(req, "sig"))?,
-        "schema" => meta::schema(&mut c, &str(req, "schema"))?,
-        "databases" | "schemas" => local::items(meta::names(&mut c, &action)?),
-        "values" => local::items(meta::values(&mut c, &str(req, "schema"), &str(req, "table"), &str(req, "column"))?),
-        "rows" => actions::rows(&mut c, req)?,
-        "script" => actions::script(&mut c, req)?,
-        "check" => actions::check(&mut c, req)?,
-        "edit" => actions::edit(&mut c, req)?,
-        "export" => actions::export(&mut c, req)?,
-        "import" => actions::import(&mut c, req)?,
-        "dashboard" => actions::dashboard(&mut c)?,
-        "generate" => actions::generate(&mut c, req)?,
-        "transfer" => actions::transfer(&mut c, req, data, &mut tunnels)?,
+        "tree" => meta::tree(c)?,
+        "tables" => meta::tables(c, &str(req, "schema"))?,
+        "columns" => meta::columns(c, &str(req, "schema"), &str(req, "table"))?,
+        "ddl" => meta::ddl(c, &str(req, "schema"), &str(req, "name"), &str(req, "kind"), &str(req, "sig"))?,
+        "schema" => meta::schema(c, &str(req, "schema"))?,
+        "databases" | "schemas" => local::items(meta::names(c, &action)?),
+        "values" => local::items(meta::values(c, &str(req, "schema"), &str(req, "table"), &str(req, "column"))?),
+        "rows" => actions::rows(c, req)?,
+        "script" => actions::script(c, req)?,
+        "check" => actions::check(c, req)?,
+        "edit" => actions::edit(c, req)?,
+        "export" => actions::export(c, req)?,
+        "import" => actions::import(c, req)?,
+        "dashboard" => actions::dashboard(c)?,
+        "generate" => actions::generate(c, req)?,
+        "transfer" => actions::transfer(c, req, data, &mut tunnels)?,
         "dump" => {
             let pw = match override_pw {
                 Some(p) => Some(p),
                 None => link::read_password(data, conn)?,
             };
-            actions::dump(&mut c, req, conn, pw)?
+            actions::dump(c, req, conn, pw)?
         }
         _ => return Err(t!("Action inconnue : {action}", "Unknown action: {action}").into()),
     };
@@ -140,20 +160,37 @@ pub fn handle(data: &Path, req: &Value) -> Res<Map<String, Value>> {
     Ok(r)
 }
 
+pub fn answer(r: Res<Map<String, Value>>) -> String {
+    match r {
+        Ok(m) => Value::Object(m),
+        Err(e) => json!({ "ok": false, "error": e.msg }),
+    }
+    .to_string()
+}
+
 #[allow(deprecated)]
 fn main() {
     let _ = rustls::crypto::ring::default_provider().install_default();
+    let args: Vec<String> = std::env::args().collect();
+    let data = PathBuf::from(args.get(1).cloned().unwrap_or_default());
+    #[cfg(unix)]
+    if let (Some("--serve"), Some(name)) = (args.get(2).map(String::as_str), args.get(3)) {
+        warm::serve(&data, name);
+        std::process::exit(0);
+    }
     let mut input = String::new();
-    let data = std::env::args().nth(1).unwrap_or_default();
     let out = match std::io::stdin().read_to_string(&mut input).map_err(|e| e.to_string()).and_then(|_| serde_json::from_str::<Value>(&input).map_err(|e| format!("JSON : {e}"))) {
-        Ok(req) => match handle(Path::new(&data), &req) {
-            Ok(m) => Value::Object(m),
-            Err(e) => json!({ "ok": false, "error": e.msg }),
+        Ok(req) => match {
+            EN.store(str(&req, "lang") == "en", Ordering::Relaxed);
+            warm::forward(&data, &req, &input)
+        } {
+            Some(answer) => answer,
+            None => answer(handle(&data, &req)),
         },
-        Err(e) => json!({ "ok": false, "error": e }),
+        Err(e) => json!({ "ok": false, "error": e }).to_string(),
     };
     let mut stdout = std::io::stdout().lock();
-    let _ = stdout.write_all(out.to_string().as_bytes());
+    let _ = stdout.write_all(out.as_bytes());
     let _ = stdout.flush();
     // Drivers may leave threads behind: the answer is out, stop now.
     std::process::exit(0);

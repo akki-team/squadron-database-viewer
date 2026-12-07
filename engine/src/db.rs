@@ -307,6 +307,25 @@ impl Db {
         Ok(())
     }
 
+    pub fn reset_pg(&mut self, sql: &str) -> Res<()> {
+        if let Inner::Pg(c) = &mut self.inner {
+            if c.is_closed() {
+                return Err("closed".into());
+            }
+            c.batch_execute(sql)?;
+        }
+        self.tx = false;
+        Ok(())
+    }
+
+    pub fn reset_my(&mut self) -> Res<()> {
+        if let Inner::My(c) = &mut self.inner {
+            c.reset()?;
+        }
+        self.tx = false;
+        Ok(())
+    }
+
     pub fn begin(&mut self) -> Res<()> {
         self.batch(if self.kind == Kind::Pg { "BEGIN" } else { "START TRANSACTION" })?;
         self.tx = true;

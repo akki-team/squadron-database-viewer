@@ -1,3 +1,7 @@
+## 0.10.0 · 2026-12-07
+
+- Tables and queries answer at once after the first one: on Linux and macOS each connection keeps its session and its SSH or Kubernetes tunnel open for 5 minutes, still read-only when it should be, and reconnects by itself when it was cut.
+
 ## 0.9.1 · 2026-12-07
 
 - In the connection form, Delete, Duplicate, Test the connection and Save stay at the bottom of the page while you scroll, with the test result next to them.

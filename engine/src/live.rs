@@ -280,3 +280,49 @@ fn transfer_both_ways() {
     assert_eq!(r["tables"][0]["rows"], 2, "{r}");
     let _ = std::fs::remove_dir_all(&data);
 }
+
+fn kept(var: &str) {
+    let Some(conn) = target(var) else { return };
+    let data = dir(&format!("kept-{var}"));
+    must(&data, json!({ "action": "password", "conn": conn, "password": "pw" }));
+    ready(&data, &conn);
+    let pg = var == "SQ_TEST_PG";
+    script(&data, &conn, &["DROP TABLE IF EXISTS kept", "CREATE TABLE kept (id int)"], true);
+    let run = |slot: &mut crate::warm::Slot<crate::warm::Warm>, statements: &[&str], write: bool| {
+        let r = crate::handle_with(&data, &json!({ "action": "script", "conn": conn, "statements": statements, "write": write }), Some(slot)).unwrap();
+        r["results"].as_array().unwrap().last().unwrap().clone()
+    };
+    let mut slot = crate::warm::Slot::default();
+    let rw = if pg { "SET SESSION CHARACTERISTICS AS TRANSACTION READ WRITE" } else { "SET SESSION TRANSACTION READ WRITE" };
+    assert!(run(&mut slot, &[rw], false)["error"].is_null());
+    let r = run(&mut slot, &["INSERT INTO kept VALUES (1)"], false);
+    assert!(r["error"].as_str().unwrap_or_default().to_lowercase().contains("read"), "{r}");
+    assert_eq!(slot.opens, 1);
+    let mut writer = crate::warm::Slot::default();
+    assert!(run(&mut writer, &["BEGIN", "INSERT INTO kept VALUES (2)"], true)["error"].is_null());
+    let r = run(&mut writer, &["SELECT COUNT(*) FROM kept"], true);
+    assert_eq!(r["sets"][0]["rows"][0][0], "0", "the transaction left open must be rolled back: {r}");
+    assert_eq!(writer.opens, 1);
+    let id = run(&mut slot, &[if pg { "SELECT pg_backend_pid()" } else { "SELECT CONNECTION_ID()" }], false)["sets"][0]["rows"][0][0].as_str().unwrap().to_string();
+    let kill = if pg { format!("SELECT pg_terminate_backend({id})") } else { format!("KILL {id}") };
+    script(&data, &conn, &[&kill], true);
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(run(&mut slot, &["SELECT 1"], false)["error"].is_null());
+    assert_eq!(slot.opens, 2);
+    let _ = std::fs::remove_dir_all(&data);
+}
+
+#[test]
+fn kept_postgresql() {
+    kept("SQ_TEST_PG");
+}
+
+#[test]
+fn kept_mariadb() {
+    kept("SQ_TEST_MARIADB");
+}
+
+#[test]
+fn kept_mysql() {
+    kept("SQ_TEST_MYSQL");
+}
