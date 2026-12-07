@@ -1,3 +1,10 @@
+## 0.7.0 · 2026-12-07
+
+- Les connexions appartiennent à Squadron et non plus à un projet : Extensions › Bases de données, dans l’en-tête, les liste toutes, avec les projets de chacune, et contient le formulaire de connexion.
+- Dans un projet, + y associe une connexion existante ou ouvre cette page sur une nouvelle, déjà associée au projet ; ⋯ la modifie là-bas ou la retire du projet.
+- Les connexions enregistrées dans chaque projet passent d’elles-mêmes sur cette page, associées aux mêmes projets.
+- Demande Squadron 0.81.0.
+
 ## 0.6.0 · 2026-12-04
 
 - Nouvelle apparence, dans le style de Squadron : un arbre avec les logos PostgreSQL et MySQL/MariaDB, un cadenas pour les connexions en lecture seule et une pastille PROD, un accueil avec une carte par connexion, des onglets teintés par leur connexion.

@@ -1,8 +1,8 @@
 {
   "id": "db",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "api": 1,
-  "squadron": ">=0.80.0",
+  "squadron": ">=0.81.0",
   "name": {
     "en": "Databases",
     "fr": "Bases de données"
@@ -13,7 +13,10 @@
   },
   "logo": "logo.svg",
   "wasm": "target/wasm32-wasip2/release/db.wasm",
-  "native": { "crate": "engine", "bin": "sq-db" },
+  "native": {
+    "crate": "engine",
+    "bin": "sq-db"
+  },
   "permissions": {
     "exec": [
       "./bin/sq-db-linux-x64",
@@ -22,6 +25,9 @@
       "./bin/sq-db-macos-arm64",
       "./bin/sq-db-windows-x64.exe",
       "./bin/sq-db-windows-arm64.exe"
+    ],
+    "projects": [
+      "read"
     ]
   },
   "contributes": {
@@ -33,6 +39,14 @@
           "fr": "Bases de données"
         },
         "page": "panel/index.html"
+      },
+      {
+        "id": "connections",
+        "title": {
+          "en": "Databases",
+          "fr": "Bases de données"
+        },
+        "page": "panel/connections.html"
       }
     ],
     "items": [
@@ -57,6 +71,22 @@
         ],
         "action": {
           "panel.open": "main"
+        }
+      },
+      {
+        "slot": "header.pages",
+        "id": "connections",
+        "label": {
+          "en": "Databases",
+          "fr": "Bases de données"
+        },
+        "hint": {
+          "en": "The connections of every project",
+          "fr": "Les connexions de tous les projets"
+        },
+        "icon": "logo",
+        "action": {
+          "panel.open": "connections"
         }
       }
     ],

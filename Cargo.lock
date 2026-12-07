@@ -16,7 +16,7 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
 name = "db"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -182,8 +182,8 @@ dependencies = [
 
 [[package]]
 name = "squadron_extension_api"
-version = "1.28.0"
-source = "git+https://github.com/akki-team/squadron-extensions#1e977aa9b5aee82ae5779d85321e3acd6934601e"
+version = "1.29.0"
+source = "git+https://github.com/akki-team/squadron-extensions#85239b8a457865b2c226859eefbdc6bb388686ab"
 dependencies = [
  "serde",
  "serde_json",

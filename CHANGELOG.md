@@ -1,3 +1,10 @@
+## 0.7.0 · 2026-12-07
+
+- Connections now belong to Squadron, not to one project: Extensions › Databases, in the header, lists them all, with the projects each one is tied to, and holds the connection form.
+- In a project, + ties an existing connection to it or opens that page on a new one, already tied to the project; ⋯ edits it there or removes it from the project.
+- The connections saved in each project move to that page on their own, tied to the same projects.
+- Needs Squadron 0.81.0.
+
 ## 0.6.0 · 2026-12-04
 
 - New look, in Squadron's style: a tree with the PostgreSQL and MySQL/MariaDB logos, a padlock for read-only connections and a PROD badge, a home page with one card per connection, tabs tinted by their connection.

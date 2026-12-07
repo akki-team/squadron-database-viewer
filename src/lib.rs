@@ -61,6 +61,7 @@ pub struct Conn {
     pub prod: bool,
     pub readonly: bool,
     pub color: String,
+    pub projects: Vec<String>,
 }
 
 fn now() -> u64 {
@@ -93,11 +94,78 @@ fn put<T: Serialize>(key: &str, value: &T) -> Result<(), String> {
     Ok(())
 }
 
-// With `exec`, `agent.project` is the project's folder: stable, and shared by its worktrees.
-fn connections(project: &str) -> Vec<Conn> {
-    let mut list: Vec<Conn> = get(&format!("connections:{project}")).unwrap_or_default();
+fn all() -> Vec<Conn> {
+    let mut list: Vec<Conn> = get("connections").unwrap_or_default();
     list.iter_mut().for_each(sql::settle);
     list
+}
+
+// Up to 0.6.0 each project kept its own list under `connections:<folder>`.
+fn migrate(project: &str) {
+    let key = format!("connections:{project}");
+    let Some(old) = get::<Vec<Conn>>(&key) else { return };
+    let list = sql::merge(all(), old, project);
+    if put("connections", &list).is_ok() {
+        host::state_set(&key, None);
+    }
+}
+
+// With `exec`, `agent.project` is the project's folder: stable, and shared by its worktrees.
+fn connections(project: &str) -> Vec<Conn> {
+    migrate(project);
+    all().into_iter().filter(|c| c.projects.iter().any(|p| p == project)).collect()
+}
+
+fn others(project: &str) -> Vec<Value> {
+    all()
+        .into_iter()
+        .filter(|c| !c.projects.iter().any(|p| p == project))
+        .map(|c| json!({ "id": c.id, "name": c.name, "type": c.kind, "prod": c.prod, "readonly": c.readonly, "color": c.color, "projects": c.projects.len() }))
+        .collect()
+}
+
+fn listed(project: &str) -> Value {
+    json!({ "type": "list", "connections": connections(project), "others": others(project) })
+}
+
+fn link(project: &str, id: &str, on: bool) -> Result<Value, String> {
+    let mut list = all();
+    let c = list.iter_mut().find(|c| c.id == id).ok_or_else(|| t!("Connexion introuvable.", "Connection not found."))?;
+    c.projects.retain(|p| p != project);
+    if on {
+        c.projects.push(project.to_string());
+    }
+    put("connections", &list)?;
+    changed();
+    Ok(listed(project))
+}
+
+fn changed() {
+    host::panel_post("main", &json!({ "type": "changed" }).to_string());
+}
+
+fn projects() -> Vec<Value> {
+    let dirs = host::project_dirs().unwrap_or_default();
+    let mut list: Vec<Value> = host::projects()
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|p| dirs.iter().find(|(id, _)| *id == p.id).map(|(_, dir)| json!({ "id": dir, "name": p.name, "color": p.color, "archived": p.archived })))
+        .collect();
+    for c in all() {
+        for dir in c.projects {
+            if !list.iter().any(|p| p["id"] == dir.as_str()) {
+                let name = dir.rsplit(['/', '\\']).next().unwrap_or(&dir).to_string();
+                list.push(json!({ "id": dir, "name": name, "color": null, "gone": true }));
+            }
+        }
+    }
+    list
+}
+
+fn post_intent() {
+    if let Some(intent) = get::<Value>("intent") {
+        host::panel_post("connections", &json!({ "type": "intent", "intent": intent }).to_string());
+    }
 }
 
 fn form(m: &Value) -> Result<Conn, String> {
@@ -173,11 +241,11 @@ fn consoles(id: &str) -> serde_json::Map<String, Value> {
     }
 }
 
-fn save(project: &str, m: &Value) -> Result<Value, String> {
+fn save(m: &Value) -> Result<Value, String> {
     let mut conn = form(m)?;
     sql::check(&conn)?;
     let password = m["password"].as_str().filter(|p| !p.is_empty());
-    let mut list = connections(project);
+    let mut list = all();
     let old = list.iter().find(|c| c.id == conn.id && !conn.id.is_empty()).cloned();
     if let Some(old) = &old {
         // The password file is keyed by host, port, database and user: when one of them changes, the old line goes.
@@ -198,8 +266,78 @@ fn save(project: &str, m: &Value) -> Result<Value, String> {
         Some(c) => *c = conn.clone(),
         None => list.push(conn.clone()),
     }
-    put(&format!("connections:{project}"), &list)?;
+    put("connections", &list)?;
+    changed();
     Ok(json!({ "type": "saved", "id": conn.id, "connections": list }))
+}
+
+fn delete(id: &str) -> Result<Value, String> {
+    let list = all();
+    let conn = list.iter().find(|c| c.id == id).ok_or_else(|| t!("Connexion introuvable.", "Connection not found."))?;
+    engine(json!({ "action": "password", "conn": engine_conn(conn), "password": null }))?;
+    let list: Vec<Conn> = list.into_iter().filter(|c| c.id != id).collect();
+    put("connections", &list)?;
+    for key in [format!("history:{id}"), format!("sql:{id}")] {
+        host::state_set(&key, None);
+    }
+    changed();
+    Ok(json!({ "type": "deleted", "id": id, "connections": list }))
+}
+
+fn shared(kind: &str, m: &Value) -> Option<Result<Value, String>> {
+    let run = || -> Result<Value, String> {
+        Ok(match kind {
+            "test" => {
+                let conn = form(m)?;
+                sql::check(&conn)?;
+                let password = m["password"].as_str().filter(|p| !p.is_empty());
+                let r = engine(json!({ "action": "test", "conn": engine_conn(&conn), "password": password }))?;
+                json!({ "type": "tested", "server": r["server"] })
+            }
+            "databases" | "schemas" => {
+                let conn = form(m)?;
+                sql::check(&Conn { name: "-".into(), ..conn.clone() })?;
+                let password = m["password"].as_str().filter(|p| !p.is_empty());
+                let r = engine(json!({ "action": kind, "conn": engine_conn(&conn), "password": password }))?;
+                json!({ "type": kind, "items": r["items"] })
+            }
+            "ssh-hosts" | "ssh-keys" => json!({ "type": kind, "items": engine(json!({ "action": kind }))?["items"] }),
+            _ => {
+                let mut r = json!({ "action": "kube" });
+                for k in ["level", "context", "namespace", "resource"] {
+                    r[k] = m[k].clone();
+                }
+                let a = engine(r)?;
+                json!({ "type": "kube", "level": m["level"], "context": m["context"], "namespace": m["namespace"], "resource": m["resource"], "items": a["items"], "current": a["current"] })
+            }
+        })
+    };
+    ["test", "databases", "schemas", "ssh-hosts", "ssh-keys", "kube"].contains(&kind).then(run)
+}
+
+fn page(kind: &str, m: &Value) -> Result<Value, String> {
+    if let Some(r) = shared(kind, m) {
+        return r;
+    }
+    Ok(match kind {
+        "ready" => {
+            for p in projects() {
+                if let Some(dir) = p["id"].as_str() {
+                    migrate(dir);
+                }
+            }
+            let intent = get::<Value>("intent");
+            host::state_set("intent", None);
+            json!({ "type": "page", "connections": all(), "projects": projects(), "intent": intent })
+        }
+        "save" => save(m)?,
+        "delete" => delete(&text(m, "id"))?,
+        "intent-done" => {
+            host::state_set("intent", None);
+            json!({ "type": "ok" })
+        }
+        _ => return Err(t!("Demande inconnue : {kind}.", "Unknown request: {kind}.")),
+    })
 }
 
 fn statements(m: &Value) -> Result<Vec<String>, String> {
@@ -232,10 +370,24 @@ fn request(action: &str, conn: &Conn, m: &Value, keys: &[&str]) -> Value {
 }
 
 fn answer(kind: &str, agent: &Agent, m: &Value) -> Result<Value, String> {
+    if let Some(r) = shared(kind, m) {
+        return r;
+    }
     let project = agent.project.as_str();
     let id = text(m, "id");
     Ok(match kind {
-        "ready" => json!({ "type": "init", "connections": connections(project), "ui": get::<Value>(&format!("ui:{project}")) }),
+        "ready" => json!({ "type": "init", "connections": connections(project), "others": others(project), "ui": get::<Value>(&format!("ui:{project}")) }),
+        "list" => listed(project),
+        "associate" => link(project, &id, true)?,
+        "dissociate" => link(project, &id, false)?,
+        "open-page" => {
+            let mut intent = m["intent"].clone();
+            intent["project"] = json!(project);
+            put("intent", &intent)?;
+            host::page_open("connections")?;
+            post_intent();
+            json!({ "type": "opened" })
+        }
         "ui" => {
             let ui = &m["ui"];
             if ui.to_string().len() < 50_000 {
@@ -243,44 +395,10 @@ fn answer(kind: &str, agent: &Agent, m: &Value) -> Result<Value, String> {
             }
             json!({ "type": "ui" })
         }
-        "save" => save(project, m)?,
-        "delete" => {
-            let conn = connection(project, &id)?;
-            engine(json!({ "action": "password", "conn": engine_conn(&conn), "password": null }))?;
-            let list: Vec<Conn> = connections(project).into_iter().filter(|c| c.id != id).collect();
-            put(&format!("connections:{project}"), &list)?;
-            for key in [format!("history:{id}"), format!("sql:{id}")] {
-                host::state_set(&key, None);
-            }
-            json!({ "type": "deleted", "id": id, "connections": list })
-        }
-        "test" => {
-            let conn = form(m)?;
-            sql::check(&conn)?;
-            let password = m["password"].as_str().filter(|p| !p.is_empty());
-            let r = engine(json!({ "action": "test", "conn": engine_conn(&conn), "password": password }))?;
-            json!({ "type": "tested", "server": r["server"] })
-        }
-        "databases" | "schemas" => {
-            let conn = form(m)?;
-            sql::check(&Conn { name: "-".into(), ..conn.clone() })?;
-            let password = m["password"].as_str().filter(|p| !p.is_empty());
-            let r = engine(json!({ "action": kind, "conn": engine_conn(&conn), "password": password }))?;
-            json!({ "type": kind, "items": r["items"] })
-        }
         "values" => {
             let conn = connection(project, &id)?;
             let r = engine(request("values", &conn, m, &["schema", "table", "column"]))?;
             json!({ "type": "values", "id": id, "schema": m["schema"], "table": m["table"], "column": m["column"], "items": r["items"] })
-        }
-        "ssh-hosts" | "ssh-keys" => json!({ "type": kind, "items": engine(json!({ "action": kind }))?["items"] }),
-        "kube" => {
-            let mut r = json!({ "action": "kube" });
-            for k in ["level", "context", "namespace", "resource"] {
-                r[k] = m[k].clone();
-            }
-            let a = engine(r)?;
-            json!({ "type": "kube", "level": m["level"], "context": m["context"], "namespace": m["namespace"], "resource": m["resource"], "items": a["items"], "current": a["current"] })
         }
         "tree" => {
             let conn = connection(project, &id)?;
@@ -418,6 +536,12 @@ impl Extension for Db {
         let m = &data["message"];
         EN.with(|e| e.set(m["lang"] == "en"));
         let kind = m["type"].as_str().unwrap_or_default();
+        if data["panel"] == "connections" {
+            let mut reply = page(kind, m).unwrap_or_else(|e| json!({ "type": "error", "for": kind, "tab": m["tab"], "id": m["id"], "message": e }));
+            reply["tab"] = m["tab"].clone();
+            host::panel_post("connections", &reply.to_string());
+            return;
+        }
         let Some(agent) = agent else { return };
         let mut reply = answer(kind, &agent, m).unwrap_or_else(|e| json!({ "type": "error", "for": kind, "tab": m["tab"], "id": m["id"], "message": e }));
         if reply.get("tab").is_none_or(Value::is_null) {
