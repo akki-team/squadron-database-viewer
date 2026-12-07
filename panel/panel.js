@@ -948,6 +948,15 @@ function gridView(t, view) {
   return h('div', { className: 'gridArea' }, wrap, valuePane(t, view))
 }
 
+const BONES = [120, 90, 46, 140, 70, 110, 96, 52, 132, 64]
+function skeletonGrid(names) {
+  const cols = names.length ? names : [0, 1, 2, 3, 4]
+  return h('div', { className: 'gridWrap skeleton', role: 'status', 'aria-label': L('loading') },
+    h('table', { className: 'grid' },
+      h('thead', {}, h('tr', {}, h('th', { className: 'rn' }), cols.map((c, ci) => h('th', {}, names.length ? c : h('span', { className: 'bone', style: `width:${40 + (ci * 17) % 50}px` }))))),
+      h('tbody', {}, [0, 1, 2, 3, 4, 5, 6].map((r) => h('tr', {}, h('td', { className: 'rn' }), cols.map((_, ci) => h('td', {}, h('span', { className: 'bone', style: `width:${BONES[(r * 3 + ci) % BONES.length]}px` }))))))))
+}
+
 function cellAt(e) {
   const td = e.target.closest('td')
   if (!td || td.dataset.r == null) return null
@@ -1328,7 +1337,7 @@ function rowsView(t) {
     confirmBar(t),
     t.note && h('p', { className: 'ok' }, t.note),
     t.error && h('p', { className: 'error' }, t.error),
-    t.busy && !t.again ? h('p', { className: 'muted' }, L('loading')) : view && gridView(t, view),
+    t.busy && !t.again ? skeletonGrid((r?.columns || t.meta?.columns || []).map((x) => x.name)) : view && gridView(t, view),
     editable && n > 0 && h('div', { className: 'pending' }, h('span', { className: 'dot' }), h('b', {}, L('pendingN', n)), h('span', { className: 'grow' }),
       h('button', { className: 'small', onclick: () => previewSql(t, changes(t)) }, L('viewSql')),
       h('button', { className: 'small', onclick: () => { t.edits = { upd: {}, ins: [], del: [] }; t.confirm = null; render() } }, L('revert')),

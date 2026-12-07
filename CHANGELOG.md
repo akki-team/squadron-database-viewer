@@ -1,3 +1,7 @@
+## 0.9.0 · 2026-12-07
+
+- While a table loads, its grid shows placeholder rows instead of the Loading… text, with the column names when they are already known.
+
 ## 0.8.2 · 2026-12-07
 
 - In the connection form, the port, the SSH port and the timeout can be typed, not only changed with − and +.

@@ -1,3 +1,7 @@
+## 0.9.0 · 2026-12-07
+
+- Pendant le chargement d’une table, sa grille affiche des lignes fantômes au lieu du texte Chargement…, avec les noms des colonnes quand ils sont déjà connus.
+
 ## 0.8.2 · 2026-12-07
 
 - Dans le formulaire de connexion, le port, le port SSH et le délai se saisissent au clavier, en plus de − et +.
