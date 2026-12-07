@@ -328,7 +328,13 @@ fn page(kind: &str, m: &Value) -> Result<Value, String> {
             }
             let intent = get::<Value>("intent");
             host::state_set("intent", None);
-            json!({ "type": "page", "connections": all(), "projects": projects(), "intent": intent })
+            json!({ "type": "page", "connections": all(), "projects": projects(), "intent": intent, "form": get::<Value>("form") })
+        }
+        "form" => {
+            if m["form"].to_string().len() < 50_000 {
+                put("form", &m["form"])?;
+            }
+            json!({ "type": "ok" })
         }
         "save" => save(m)?,
         "delete" => delete(&text(m, "id"))?,

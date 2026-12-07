@@ -1,3 +1,7 @@
+## 0.8.1 · 2026-12-07
+
+- A connection being typed in Extensions › Databases is kept: closing the page and coming back, or New connection from a project, brings back the form as you left it, without the password.
+
 ## 0.8.0 · 2026-12-07
 
 - In the connection form, Projects moves to the bottom: the chosen projects as tags, a field that finds a project as you type, the list grouped by folder with an Add all button per group.
