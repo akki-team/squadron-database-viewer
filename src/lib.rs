@@ -104,18 +104,7 @@ fn all() -> Vec<Conn> {
 fn migrate(project: &str) {
     let key = format!("connections:{project}");
     let Some(old) = get::<Vec<Conn>>(&key) else { return };
-    let mut list = all();
-    for mut c in old {
-        match list.iter_mut().find(|x| x.id == c.id) {
-            Some(x) if !x.projects.iter().any(|p| p == project) => x.projects.push(project.to_string()),
-            Some(_) => {}
-            None => {
-                sql::settle(&mut c);
-                c.projects = vec![project.to_string()];
-                list.push(c);
-            }
-        }
-    }
+    let list = sql::merge(all(), old, project);
     if put("connections", &list).is_ok() {
         host::state_set(&key, None);
     }
@@ -160,8 +149,7 @@ fn projects() -> Vec<Value> {
     let mut list: Vec<Value> = host::projects()
         .unwrap_or_default()
         .into_iter()
-        .filter(|p| !p.archived)
-        .filter_map(|p| dirs.iter().find(|(id, _)| *id == p.id).map(|(_, dir)| json!({ "id": dir, "name": p.name, "color": p.color })))
+        .filter_map(|p| dirs.iter().find(|(id, _)| *id == p.id).map(|(_, dir)| json!({ "id": dir, "name": p.name, "color": p.color, "archived": p.archived })))
         .collect();
     for c in all() {
         for dir in c.projects {

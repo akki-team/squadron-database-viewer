@@ -97,6 +97,21 @@ pub fn check(c: &Conn) -> Result<(), String> {
 
 pub const SSL: [&str; 5] = ["disable", "prefer", "require", "verify-ca", "verify-full"];
 
+pub fn merge(mut list: Vec<Conn>, old: Vec<Conn>, project: &str) -> Vec<Conn> {
+    for mut c in old {
+        match list.iter_mut().find(|x| x.id == c.id) {
+            Some(x) if !x.projects.iter().any(|p| p == project) => x.projects.push(project.to_string()),
+            Some(_) => {}
+            None => {
+                settle(&mut c);
+                c.projects = vec![project.to_string()];
+                list.push(c);
+            }
+        }
+    }
+    list
+}
+
 pub fn settle(c: &mut Conn) {
     if c.ssl.is_none() && c.timeout.is_none() && c.schema.is_none() {
         let pg = c.kind == "postgresql";
@@ -200,6 +215,19 @@ pub fn is_read(sql: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn old_project_lists_merge_into_the_shared_one() {
+        let a = Conn { id: "a".into(), kind: "mysql".into(), projects: vec!["/p/one".into()], ..Default::default() };
+        let b = Conn { id: "b".into(), kind: "postgresql".into(), projects: vec!["/p/two".into()], ..Default::default() };
+        let fresh = Conn { id: "c".into(), kind: "mysql".into(), params: "sslMode=REQUIRED".into(), ..Default::default() };
+        let list = merge(vec![a.clone(), b.clone()], vec![Conn { projects: vec![], ..a.clone() }, Conn { projects: vec![], ..b.clone() }, fresh], "/p/two");
+        assert_eq!(list.len(), 3);
+        assert_eq!(list[0].projects, ["/p/one", "/p/two"]);
+        assert_eq!(list[1].projects, ["/p/two"]);
+        assert_eq!((list[2].projects.as_slice(), list[2].ssl.as_deref(), list[2].timeout), (&["/p/two".to_string()][..], Some("require"), Some(15)));
+        assert_eq!(merge(list.clone(), vec![], "/p/three"), list);
+    }
     use crate::{K8s, Ssh};
 
     fn pg() -> Conn {

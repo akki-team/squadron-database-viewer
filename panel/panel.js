@@ -135,7 +135,8 @@ const S = {
   searchConn: ['Chercher une connexion', 'Search a connection'], allProjects: ['Tous les projets', 'All projects'], noProject: ['Aucun projet', 'No project'],
   back: ['Toutes les connexions', 'All connections'], openedFrom: [(p) => `Ouverte depuis ${p}`, (p) => `Opened from ${p}`],
   secProjects: ['Projets', 'Projects'], projectsHint: ['Seuls ces projets voient et ouvrent la connexion', 'Only these projects see and open the connection'],
-  filterProjects: ['Filtrer les projets', 'Filter the projects'], noMatch: ['Aucun projet ne correspond.', 'No project matches.'], goneProject: ['dossier introuvable', 'folder not found'],
+  filterProjects: ['Filtrer les projets', 'Filter the projects'], noMatch: ['Aucun projet ne correspond.', 'No project matches.'], goneProject: ['dossier introuvable', 'folder not found'], archived: ['projet archivé', 'archived project'],
+  removeAll: [(n) => `Elle disparaît de tous les projets${n ? ` (${n})` : ''} et son mot de passe est effacé.`, (n) => `It leaves every project${n ? ` (${n})` : ''} and its password is erased.`],
   savedConn: [(n) => `« ${n} » enregistrée.`, (n) => `“${n}” saved.`], noConn: ['Aucune connexion pour l’instant.', 'No connection yet.'],
   autoHint: ['Actualisation automatique, en lecture seule. Elle attend pendant une saisie, une sélection de lignes ou des modifications en attente.', 'Automatic refresh, read-only. It waits while you type, while rows are selected or while changes are pending.'],
 }
@@ -1731,6 +1732,7 @@ function formView(t) {
       d.params && row(L('params'), L('paramsLeft'), [h('code', {}, d.params), h('button', { className: 'iconBtn', title: L('remove'), 'aria-label': L('remove'), onclick: () => { d.params = ''; render() } }, ic('x'))])),
     t.error && h('div', { className: 'testbar err' }, t.error),
     t.note && h('div', { className: 'testbar ok' }, ic('check'), t.note),
+    t.removing && h('div', { className: 'testbar err' }, ic('trash'), L('removeAll', (d.projects || []).map((dir) => projectOf(dir).name).join(', '))),
     h('div', { className: 'efoot' },
       remove,
       d.id && h('button', { disabled: busy, onclick: () => openForm({ ...d, id: '', name: `${d.name} (2)` }) }, L('duplicate')),
@@ -2233,7 +2235,7 @@ function applyIntent(intent) {
 function projectsSection(t) {
   const d = t.draft
   const q = pg.pq.toLowerCase()
-  const list = [...pg.projects, ...d.projects.filter((dir) => !pg.projects.some((p) => p.id === dir)).map(projectOf)]
+  const list = [...pg.projects.filter((p) => !p.archived || d.projects.includes(p.id)), ...d.projects.filter((dir) => !pg.projects.some((p) => p.id === dir)).map(projectOf)]
     .filter((p) => !q || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q))
     .sort((a, b) => d.projects.includes(b.id) - d.projects.includes(a.id) || a.name.localeCompare(b.name))
   const n = d.projects.length
@@ -2242,7 +2244,7 @@ function projectsSection(t) {
     h('div', { className: 'oblock' },
       h('div', { className: 'orow' }, h('input', { type: 'search', className: 'wide', placeholder: L('filterProjects'), value: pg.pq, oninput: (e) => { pg.pq = e.target.value; render(); const i = document.querySelector('.orow input[type=search]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length) } })),
       list.length ? list.map((p) => h('div', { className: 'orow' },
-        h('div', { className: 'ol' }, h('b', {}, h('span', { className: 'pdot', style: p.color ? `--p: ${p.color}` : null }), p.name), h('small', {}, h('code', {}, p.id), p.gone ? ` · ${L('goneProject')}` : '')),
+        h('div', { className: 'ol' }, h('b', {}, h('span', { className: 'pdot', style: p.color ? `--p: ${p.color}` : null }), p.name), h('small', {}, h('code', {}, p.id), p.gone ? ` · ${L('goneProject')}` : p.archived ? ` · ${L('archived')}` : '')),
         h('div', { className: 'oc' }, h('input', { type: 'checkbox', role: 'switch', 'aria-label': p.name, checked: d.projects.includes(p.id), onchange: (e) => { d.projects = e.target.checked ? [...d.projects, p.id] : d.projects.filter((x) => x !== p.id); render() } }))))
         : h('div', { className: 'orow' }, h('span', { className: 'meta' }, L('noMatch')))),
   ]
@@ -2257,7 +2259,7 @@ function pageList() {
     h('div', { className: 'bar' },
       h('input', { type: 'search', className: 'wide', placeholder: L('searchConn'), value: pg.q, oninput: (e) => { pg.q = e.target.value; render(); const i = document.querySelector('.pageInner input[type=search]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length) } }),
       h('select', { className: 'auto', onchange: (e) => { pg.pf = e.target.value; render() } },
-        h('option', { value: '' }, L('allProjects')), pg.projects.map((p) => h('option', { value: p.id, selected: pg.pf === p.id ? 'selected' : null }, p.name))),
+        h('option', { value: '' }, L('allProjects')), pg.projects.filter((p) => !p.archived).map((p) => h('option', { value: p.id, selected: pg.pf === p.id ? 'selected' : null }, p.name))),
       h('span', { className: 'grow' }),
       h('button', { className: 'primary', onclick: () => pageEdit(null) }, ic('plus'), L('add'))),
     h('div', { className: 'clist' },
@@ -2578,6 +2580,10 @@ squadron.on((msg) => {
         for (const k of Object.keys(state.schemas)) if (k.startsWith(`${msg.id}:`) && state.schemas[k].loading) state.schemas[k] = { error: msg.message }
         state.pending = state.pending.filter((p) => (p.key.startsWith(`${msg.id}:`) ? (p.run(), false) : true))
         return render()
+      }
+      if (PAGE && msg.for === 'ready') {
+        pg.conns = []
+        return toast(msg.message)
       }
       if (['sql', 'open-page', 'associate', 'dissociate', 'list'].includes(msg.for)) return toast(msg.message)
       if (msg.for === 'values') {
