@@ -1,3 +1,7 @@
+## 0.9.1 · 2026-12-07
+
+- In the connection form, Delete, Duplicate, Test the connection and Save stay at the bottom of the page while you scroll, with the test result next to them.
+
 ## 0.9.0 · 2026-12-07
 
 - While a table loads, its grid shows placeholder rows instead of the Loading… text, with the column names when they are already known.

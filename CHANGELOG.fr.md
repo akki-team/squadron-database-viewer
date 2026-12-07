@@ -1,3 +1,7 @@
+## 0.9.1 · 2026-12-07
+
+- Dans le formulaire de connexion, Supprimer, Dupliquer, Tester la connexion et Enregistrer restent en bas de la page pendant le défilement, avec le résultat du test à côté.
+
 ## 0.9.0 · 2026-12-07
 
 - Pendant le chargement d’une table, sa grille affiche des lignes fantômes au lieu du texte Chargement…, avec les noms des colonnes quand ils sont déjà connus.

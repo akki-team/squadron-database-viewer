@@ -1742,12 +1742,12 @@ function formView(t) {
       d.params && row(L('params'), L('paramsLeft'), [h('code', {}, d.params), h('button', { className: 'iconBtn', title: L('remove'), 'aria-label': L('remove'), onclick: () => { d.params = ''; render() } }, ic('x'))])),
     PAGE && projectsSection(t),
     t.error && h('div', { className: 'testbar err' }, t.error),
-    t.note && h('div', { className: 'testbar ok' }, ic('check'), t.note),
     t.removing && h('div', { className: 'testbar err' }, ic('trash'), L('removeAll', (d.projects || []).map((dir) => projectOf(dir).name).join(', '))),
     h('div', { className: 'efoot' },
       remove,
       d.id && h('button', { disabled: busy, onclick: () => openForm({ ...d, id: '', name: `${d.name} (2)` }) }, L('duplicate')),
       h('span', { className: 'grow' }),
+      t.note && h('span', { className: 'efnote' }, ic('check'), h('span', {}, t.note)),
       busy && h('span', { className: 'meta' }, L('loading')),
       h('button', { disabled: busy, onclick: act('test') }, ic('plug'), L('test')),
       h('button', { className: 'primary', disabled: busy, onclick: act('save') }, L('save'))))
@@ -2389,8 +2389,18 @@ function renderSide() {
   }
 }
 
+const stick = () => document.querySelectorAll('.efoot').forEach((f) => {
+  const s = f.closest('.pageBody') || f.closest('.view')
+  f.classList.toggle('stuck', s.scrollTop + s.clientHeight < s.scrollHeight - 2)
+})
+addEventListener('scroll', stick, true)
+addEventListener('resize', stick)
+
 function render() {
-  if (PAGE) return renderPage()
+  if (PAGE) {
+    renderPage()
+    return stick()
+  }
   const app = document.getElementById('app')
   if (state.conns === null) return app.replaceChildren(h('p', { className: 'muted pad' }, L('loading')))
   const scroll = document.querySelector('.tree')?.scrollTop
@@ -2399,6 +2409,7 @@ function render() {
   app.replaceChildren(sidebar(), main())
   if (scroll) document.querySelector('.tree').scrollTop = scroll
   if (keep && document.contains(keep)) keep.focus()
+  stick()
 }
 
 addEventListener('keydown', (e) => {
