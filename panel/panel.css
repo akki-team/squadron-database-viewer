@@ -195,6 +195,18 @@ table.grid { border-collapse: separate; border-spacing: 0; font-size: 12.5px; wi
 .grid .fk { color: var(--accent-link); cursor: pointer; }
 .grid .fkMark { color: var(--accent-link); }
 .grid .sort { color: var(--accent); }
+.skeleton th, .skeleton td { cursor: default; }
+.skeleton th { color: var(--text-dim); font-weight: 500; }
+.skeleton .bone { display: inline-block; height: 9px; border-radius: 3px; background: var(--surface-3); vertical-align: middle; }
+.skeleton th .bone { height: 10px; background: var(--s4); }
+.skeleton tbody tr { animation: pulse 1.4s ease-in-out infinite; }
+.skeleton tbody tr:nth-child(2n) { animation-delay: .15s; }
+.skeleton tbody tr:nth-child(4) { opacity: .75; }
+.skeleton tbody tr:nth-child(5) { opacity: .55; }
+.skeleton tbody tr:nth-child(6) { opacity: .35; }
+.skeleton tbody tr:nth-child(7) { opacity: .2; }
+@keyframes pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .skeleton tbody tr { animation: none; } }
 .cellInput { width: 100%; min-width: 120px; box-sizing: border-box; font-family: var(--mono); font-size: 12px; height: 26px; padding: 0 6px; }
 .valuePane { box-shadow: inset 0 0 0 1px var(--border); background: var(--surface-1); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .valuePane.hidden { display: none; }
