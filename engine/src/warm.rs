@@ -3,6 +3,8 @@ use crate::link::{self, Tunnels};
 use crate::{session, str};
 use serde_json::Value;
 use std::path::Path;
+use std::sync::mpsc;
+use std::time::Duration;
 
 pub struct Warm {
     pub db: Db,
@@ -15,14 +17,21 @@ pub fn open(data: &Path, conn: &Value, write: bool, password: Option<String>) ->
     Ok(Warm { db, tunnels })
 }
 
-pub fn reset(w: &mut Warm, conn: &Value, write: bool) -> Res<()> {
-    if !w.tunnels.alive() {
+pub fn reset(w: Warm, conn: &Value, write: bool) -> Res<Warm> {
+    let Warm { mut db, mut tunnels } = w;
+    if !tunnels.alive() {
         return Err("tunnel".into());
     }
-    link::reset(&mut w.db, conn, write)
+    let (tx, rx) = mpsc::channel();
+    let conn = conn.clone();
+    std::thread::spawn(move || {
+        let _ = tx.send(link::reset(&mut db, &conn, write).map(|_| db));
+    });
+    // A connection dropped without a word (sleep, VPN) stalls: dropping `tunnels` here unblocks the thread.
+    let db = rx.recv_timeout(Duration::from_secs(5)).map_err(|_| "stalled")??;
+    Ok(Warm { db, tunnels })
 }
 
-// Requests that keep their session; the others open their own, as before.
 pub fn pooled(req: &Value) -> Option<String> {
     let action = str(req, "action");
     let kind = str(&req["conn"], "type");
@@ -51,12 +60,12 @@ impl<T> Default for Slot<T> {
 
 impl<T> Slot<T> {
     // The reset runs before anything of the request: when it fails, reopening once cannot replay a write.
-    pub fn take(&mut self, key: &str, reset: impl FnOnce(&mut T) -> Res<()>, open: impl FnOnce() -> Res<T>) -> Res<&mut T> {
+    pub fn take(&mut self, key: &str, reset: impl FnOnce(T) -> Res<T>, open: impl FnOnce() -> Res<T>) -> Res<&mut T> {
         if self.key != key {
             self.kept = None;
             self.key = key.to_string();
         }
-        let kept = self.kept.take().and_then(|mut t| reset(&mut t).ok().map(|_| t));
+        let kept = self.kept.take().and_then(|t| reset(t).ok());
         let t = match kept {
             Some(t) => t,
             None => {
@@ -94,7 +103,6 @@ mod unix {
 
     const IDLE: Duration = Duration::from_secs(300);
 
-    // An updated engine gets its own socket: an older one left running is never asked.
     fn name(key: &str) -> Option<String> {
         let exe = std::env::current_exe().ok()?;
         let meta = std::fs::metadata(&exe).ok()?;
@@ -135,7 +143,6 @@ mod unix {
         None
     }
 
-    // None: no kept session for this request, the caller runs it itself.
     pub fn forward(data: &Path, req: &Value, raw: &str) -> Option<String> {
         let key = pooled(req)?;
         let name = name(&key)?;
@@ -165,7 +172,6 @@ mod unix {
         let _ = s.write_all(out.as_bytes());
     }
 
-    // One process per connection, one request at a time: a request that finds it busy runs on its own.
     pub fn serve(data: &Path, name: &str) {
         if UnixStream::connect(name).is_ok() {
             return;
@@ -211,7 +217,19 @@ mod tests {
         let mut resets = 0;
         assert_eq!(*slot.take("a", |_| panic!("nothing kept yet"), || Ok(1)).unwrap(), 1);
         for _ in 0..3 {
-            assert_eq!(*slot.take("a", |_| Ok(resets += 1), || panic!("must reuse")).unwrap(), 1);
+            assert_eq!(
+                *slot
+                    .take(
+                        "a",
+                        |t| {
+                            resets += 1;
+                            Ok(t)
+                        },
+                        || panic!("must reuse")
+                    )
+                    .unwrap(),
+                1
+            );
         }
         assert_eq!((slot.opens, resets), (1, 3));
     }
@@ -219,7 +237,7 @@ mod tests {
     #[test]
     fn a_dead_session_is_reopened_once() {
         let mut slot: Slot<u32> = Slot::default();
-        slot.take("a", |_| Ok(()), || Ok(1)).unwrap();
+        slot.take("a", Ok, || Ok(1)).unwrap();
         assert_eq!(*slot.take("a", |_| Err("closed".into()), || Ok(2)).unwrap(), 2);
         assert_eq!(slot.opens, 2);
         assert!(slot.take("a", |_| Err("closed".into()), || Err("refused".into())).is_err());
@@ -229,7 +247,7 @@ mod tests {
     #[test]
     fn another_key_never_gets_the_kept_session() {
         let mut slot: Slot<u32> = Slot::default();
-        slot.take("a", |_| Ok(()), || Ok(1)).unwrap();
+        slot.take("a", Ok, || Ok(1)).unwrap();
         assert_eq!(*slot.take("b", |_| panic!("not for b"), || Ok(2)).unwrap(), 2);
     }
 

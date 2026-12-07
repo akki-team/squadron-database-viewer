@@ -281,7 +281,6 @@ fn transfer_both_ways() {
     let _ = std::fs::remove_dir_all(&data);
 }
 
-// A kept session behaves like a new one: what a request changed in it is gone, and a killed one is reopened once.
 fn kept(var: &str) {
     let Some(conn) = target(var) else { return };
     let data = dir(&format!("kept-{var}"));

@@ -92,7 +92,7 @@ fn forward(cmd: Vec<String>, local: u16, what: &str, tunnels: &mut Tunnels) -> R
 fn ssh(data: &Path, ssh: &Value, host: &str, port: u16, local: u16, tunnels: &mut Tunnels) -> Res<()> {
     // ~/.ssh/known_hosts is only read; a new server's key goes to the extension's own file, a changed key is refused.
     let known = format!("{} {}", data.join("known_hosts").display(), home().join(".ssh/known_hosts").display());
-    let mut cmd: Vec<String> = ["ssh", "-N", "-o", "BatchMode=yes", "-o", "ExitOnForwardFailure=yes", "-o", "ConnectTimeout=15", "-o", "StrictHostKeyChecking=accept-new"]
+    let mut cmd: Vec<String> = ["ssh", "-N", "-o", "BatchMode=yes", "-o", "ExitOnForwardFailure=yes", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=10", "-o", "ServerAliveCountMax=3", "-o", "StrictHostKeyChecking=accept-new"]
         .iter()
         .map(|s| s.to_string())
         .collect();
@@ -316,7 +316,6 @@ fn my_setup(db: &mut Db, write: bool, left: u64) -> Res<()> {
     Ok(())
 }
 
-// A kept session goes back to how `open` left it, whatever the previous request ran; an error means it is gone.
 pub fn reset(db: &mut Db, conn: &Value, write: bool) -> Res<()> {
     let p = params(&str(conn, "type"), &str(conn, "params"))?;
     let left = crate::left();

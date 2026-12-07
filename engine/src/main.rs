@@ -70,7 +70,6 @@ pub fn handle(data: &Path, req: &Value) -> Res<Map<String, Value>> {
     handle_with(data, req, None)
 }
 
-// What a request opens: the connection, and whether the session may write.
 pub fn session(req: &Value) -> (Value, bool) {
     let conn = &req["conn"];
     let kind = str(conn, "type");
@@ -181,7 +180,10 @@ fn main() {
     }
     let mut input = String::new();
     let out = match std::io::stdin().read_to_string(&mut input).map_err(|e| e.to_string()).and_then(|_| serde_json::from_str::<Value>(&input).map_err(|e| format!("JSON : {e}"))) {
-        Ok(req) => match warm::forward(&data, &req, &input) {
+        Ok(req) => match {
+            EN.store(str(&req, "lang") == "en", Ordering::Relaxed);
+            warm::forward(&data, &req, &input)
+        } {
             Some(answer) => answer,
             None => answer(handle(&data, &req)),
         },
