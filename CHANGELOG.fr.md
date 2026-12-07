@@ -1,3 +1,7 @@
+## 0.10.0 · 2026-12-07
+
+- Les tables et les requêtes répondent aussitôt après la première : sous Linux et macOS, chaque connexion garde sa session et son tunnel SSH ou Kubernetes ouverts 5 minutes, toujours en lecture seule quand elle doit l’être, et se reconnecte d’elle-même si elle a été coupée.
+
 ## 0.9.1 · 2026-12-07
 
 - Dans le formulaire de connexion, Supprimer, Dupliquer, Tester la connexion et Enregistrer restent en bas de la page pendant le défilement, avec le résultat du test à côté.
