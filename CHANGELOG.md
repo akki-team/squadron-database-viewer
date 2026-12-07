@@ -1,3 +1,7 @@
+## 0.8.2 · 2026-12-07
+
+- In the connection form, the port, the SSH port and the timeout can be typed, not only changed with − and +.
+
 ## 0.8.1 · 2026-12-07
 
 - A connection being typed in Extensions › Databases is kept: closing the page and coming back, or New connection from a project, brings back the form as you left it, without the password.

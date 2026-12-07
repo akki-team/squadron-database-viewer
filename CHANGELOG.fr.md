@@ -1,3 +1,7 @@
+## 0.8.2 · 2026-12-07
+
+- Dans le formulaire de connexion, le port, le port SSH et le délai se saisissent au clavier, en plus de − et +.
+
 ## 0.8.1 · 2026-12-07
 
 - Une connexion en cours de saisie dans Extensions › Bases de données est gardée : fermer la page et revenir, ou Nouvelle connexion depuis un projet, rend le formulaire tel que vous l’avez laissé, sans le mot de passe.
