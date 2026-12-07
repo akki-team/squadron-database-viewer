@@ -132,12 +132,13 @@ const S = {
   editInPage: ['Modifier dans Extensions', 'Edit in Extensions'], dissociate: ['Retirer de ce projet', 'Remove from this project'],
   dissociated: [(n) => `${n} retirée de ce projet. Elle reste dans Extensions › Bases de données.`, (n) => `${n} removed from this project. It stays in Extensions › Databases.`],
   pageHint: ['Les connexions de tous les projets. Chaque projet n’ouvre que celles qui lui sont associées.', 'The connections of every project. Each project opens only those tied to it.'],
+  emptyTitle: ['Connectez votre première base', 'Connect your first database'], emptyHint: ['PostgreSQL, MySQL ou MariaDB, en direct ou via SSH ou Kubernetes.', 'PostgreSQL, MySQL or MariaDB, direct or through SSH or Kubernetes.'],
   searchConn: ['Chercher une connexion', 'Search a connection'], allProjects: ['Tous les projets', 'All projects'], noProject: ['Aucun projet', 'No project'],
   back: ['Toutes les connexions', 'All connections'], openedFrom: [(p) => `Ouverte depuis ${p}`, (p) => `Opened from ${p}`],
   secProjects: ['Projets', 'Projects'], projectsHint: ['Seuls ces projets voient et ouvrent la connexion', 'Only these projects see and open the connection'],
   filterProjects: ['Filtrer les projets', 'Filter the projects'], noMatch: ['Aucun projet ne correspond.', 'No project matches.'], goneProject: ['dossier introuvable', 'folder not found'], archived: ['projet archivé', 'archived project'],
   removeAll: [(n) => `Elle disparaît de tous les projets${n ? ` (${n})` : ''} et son mot de passe est effacé.`, (n) => `It leaves every project${n ? ` (${n})` : ''} and its password is erased.`],
-  savedConn: [(n) => `« ${n} » enregistrée.`, (n) => `“${n}” saved.`], noConn: ['Aucune connexion pour l’instant.', 'No connection yet.'],
+  savedConn: [(n) => `« ${n} » enregistrée.`, (n) => `“${n}” saved.`], noConn: ['Aucune connexion ne correspond.', 'No connection matches.'],
   autoHint: ['Actualisation automatique, en lecture seule. Elle attend pendant une saisie, une sélection de lignes ou des modifications en attente.', 'Automatic refresh, read-only. It waits while you type, while rows are selected or while changes are pending.'],
 }
 const L = (k, ...a) => {
@@ -2254,6 +2255,12 @@ function pageList() {
   const q = pg.q.toLowerCase()
   const list = (pg.conns || []).filter((c) => (!q || `${c.name} ${c.host} ${c.database}`.toLowerCase().includes(q)) && (!pg.pf || (c.projects || []).includes(pg.pf)))
   const via = (c) => c.k8s && c.k8s.resource ? ` · Kubernetes ${c.k8s.context || ''}` : c.ssh && c.ssh.host ? ` · SSH ${c.ssh.host}` : ''
+  if (pg.conns && !pg.conns.length) return h('div', { className: 'pageInner' },
+    h('div', { className: 'empty' },
+      h('div', { className: 'logos' }, ['postgresql', 'mysql', 'mariadb'].map((n) => h('span', { className: 'logo xl' }, brand(n, 28)))),
+      h('b', {}, L('emptyTitle')),
+      h('span', { className: 'meta' }, L('emptyHint')),
+      h('button', { className: 'primary', onclick: () => pageEdit(null) }, ic('plus'), L('add'))))
   return h('div', { className: 'pageInner' },
     h('p', { className: 'meta' }, L('pageHint')),
     h('div', { className: 'bar' },

@@ -1,3 +1,7 @@
+## 0.7.1 · 2026-12-07
+
+- Sans aucune connexion, Extensions › Bases de données affiche les logos PostgreSQL, MySQL et MariaDB et un seul bouton Nouvelle connexion, sans la recherche ni le filtre par projet.
+
 ## 0.7.0 · 2026-12-07
 
 - Les connexions appartiennent à Squadron et non plus à un projet : Extensions › Bases de données, dans l’en-tête, les liste toutes, avec les projets de chacune, et contient le formulaire de connexion.
