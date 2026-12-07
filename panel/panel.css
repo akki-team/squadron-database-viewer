@@ -338,3 +338,23 @@ input.wide { flex: 1; min-width: 200px; }
 .cprojs { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 280px; }
 .pchip { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 3px; background: var(--surface-3); font: 500 11.5px var(--mono); color: var(--t2); }
 .pdot { width: 9px; height: 9px; border-radius: 2px; background: var(--p, var(--faint)); flex: none; display: inline-block; }
+.picker { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 4px 0 10px; border-radius: 4px; background: var(--surface-3); color: var(--text); font-weight: 600; font-size: 12.5px; }
+.chip small { font-weight: 400; font-size: 11.5px; color: var(--text-dim); }
+.chip.off { color: var(--text-dim); }
+.chip button.iconBtn { height: 20px; width: 20px; }
+.chip button.iconBtn:hover { background: var(--s5); color: var(--text-strong); }
+.combo { position: relative; }
+.combo input { width: 100%; }
+.pdrop { position: absolute; left: 0; right: 0; top: 34px; z-index: 20; max-height: 300px; overflow: auto; padding: 4px; border-radius: 6px; background: color-mix(in srgb, var(--surface-2), white 2%); box-shadow: 0 14px 36px rgb(0 0 0 / 50%), 0 0 0 1px var(--bs); }
+.pdrop .meta { padding: 8px 10px; }
+.pdrop .ghd { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 4px 0 10px; margin-top: 4px; border-top: 1px solid var(--border); }
+.pdrop .ghd:first-child { margin-top: 0; border-top: 0; }
+.pdrop .ghd b { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.pdrop .ghd code { font-size: 11px; color: var(--faint); }
+.pdrop .ghd button { margin-left: auto; height: 22px; padding: 0 8px; font-size: 11.5px; }
+.pdrop .opt { display: flex; width: 100%; height: 32px; justify-content: flex-start; gap: 10px; padding: 0 10px 0 22px; box-shadow: none; color: var(--text); }
+.pdrop .opt.hi { background: var(--s5); color: var(--text-strong); }
+.pdrop .opt .oname { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.pdrop .opt code { font-size: 11px; color: var(--faint); }
