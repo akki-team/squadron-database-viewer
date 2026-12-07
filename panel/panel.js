@@ -1670,8 +1670,8 @@ function formView(t) {
   const sec = (title, ...rows) => [h('h4', { className: 'cap' }, title), h('div', { className: 'oblock' }, rows)]
   const row = (label, help, ctrl, cls = '') => h('div', { className: `orow ${cls}` }, h('div', { className: 'ol' }, h('b', {}, label), help && h('small', {}, help)), h('div', { className: 'oc' }, ctrl))
   const seg = (opts, cur, set) => h('div', { className: 'seg' }, opts.map(([v, label]) => h('button', { className: v === cur ? 'on' : '', onclick: () => { set(v); render() } }, label)))
-  const stepper = (value, set, step, min, max, unit = '') => h('div', { className: 'stepper' },
-    h('button', { onclick: () => { set(Math.max(min, (Number(value) || 0) - step)); render() } }, '−'), h('span', {}, `${value}${unit}`),
+  const stepper = (value, set, step, min, max, unit = '', label = '') => h('div', { className: 'stepper' },
+    h('button', { onclick: () => { set(Math.max(min, (Number(value) || 0) - step)); render() } }, '−'), h('input', { value, inputmode: 'numeric', 'aria-label': label, onchange: (e) => { const n = parseInt(e.target.value, 10); set(Number.isNaN(n) ? value : Math.min(max, Math.max(min, n))); render() } }), unit && h('span', {}, unit.trim()),
     h('button', { onclick: () => { set(Math.min(max, (Number(value) || 0) + step)); render() } }, '+'))
   const via = d.k8s ? 'k8s' : d.ssh ? 'ssh' : 'direct'
   const ssl = (d.ssl || 'prefer').startsWith('verify') ? 'verify' : d.ssl || 'prefer'
@@ -1702,7 +1702,7 @@ function formView(t) {
     sec(L('secServer'),
       !d.k8s && row(L('host'), d.ssh ? L('hostHint') : '', h('div', { className: 'hostport' },
         h('input', { value: d.host, placeholder: '127.0.0.1', style: 'font-family: var(--mono)', oninput: (e) => { d.host = e.target.value } }),
-        stepper(port, (v) => { d.port = String(v) }, 1, 1, 65535))),
+        stepper(port, (v) => { d.port = String(v) }, 1, 1, 65535, '', L('port')))),
       row(L('user'), '', h('input', { value: d.user, oninput: (e) => { d.user = e.target.value } })),
       row(L('password'), L('passwordHint'), h('input', { type: 'password', value: t.password, placeholder: d.id ? L('unchanged') : '', oninput: (e) => { t.password = e.target.value } })),
       row(L('database'), L('dbHint'), pick(t, 'databases', d.database, (v) => { d.database = v })),
@@ -1715,7 +1715,7 @@ function formView(t) {
       d.ssh && [
         row(L('sshHost'), L('sshHostHint'), pick(t, 'ssh-hosts', d.ssh.host, (v) => { d.ssh.host = v }), 'sub'),
         row(L('sshUser'), '', h('input', { value: d.ssh.user, oninput: (e) => { d.ssh.user = e.target.value } }), 'sub'),
-        row(L('sshPort'), '', stepper(d.ssh.port || 22, (v) => { d.ssh.port = String(v) }, 1, 1, 65535), 'sub'),
+        row(L('sshPort'), '', stepper(d.ssh.port || 22, (v) => { d.ssh.port = String(v) }, 1, 1, 65535, '', L('sshPort')), 'sub'),
         row(L('sshKey'), L('sshKeyHint'), pick(t, 'ssh-keys', d.ssh.key, (v) => { d.ssh.key = v }), 'sub'),
       ],
       d.k8s && [
@@ -1728,7 +1728,7 @@ function formView(t) {
     sec(L('secSecurity'),
       row(L('ssl'), L('sslHelp')[ssl], seg([['disable', L('sslOff')], ['prefer', L('sslPrefer')], ['require', L('sslRequire')], ['verify', L('sslVerify')]], ssl, (v) => { d.ssl = v === 'verify' ? 'verify-full' : v })),
       ssl === 'verify' && row(L('sslName'), L('sslNameHint'), h('input', { type: 'checkbox', role: 'switch', checked: d.ssl === 'verify-full', onchange: (e) => { d.ssl = e.target.checked ? 'verify-full' : 'verify-ca'; render() } }), 'sub'),
-      row(L('timeout'), L('timeoutHint'), stepper(d.timeout || 10, (v) => { d.timeout = v }, 5, 5, 60, ' s')),
+      row(L('timeout'), L('timeoutHint'), stepper(d.timeout || 10, (v) => { d.timeout = v }, 5, 5, 60, ' s', L('timeout'))),
       d.type === 'postgresql' && row(L('schemaDefault'), L('dbHint'), pick(t, 'schemas', d.schema, (v) => { d.schema = v })),
       d.params && row(L('params'), L('paramsLeft'), [h('code', {}, d.params), h('button', { className: 'iconBtn', title: L('remove'), 'aria-label': L('remove'), onclick: () => { d.params = ''; render() } }, ic('x'))])),
     PAGE && projectsSection(t),
