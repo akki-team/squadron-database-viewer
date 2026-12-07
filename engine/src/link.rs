@@ -1,4 +1,4 @@
-use crate::db::{Db, Res};
+use crate::db::{Db, Kind, Res};
 use crate::str;
 use rustls::DigitallySignedStruct;
 use rustls::client::WebPkiServerVerifier;
@@ -36,6 +36,12 @@ pub fn expand(path: &str) -> PathBuf {
 
 #[derive(Default)]
 pub struct Tunnels(Vec<Child>);
+
+impl Tunnels {
+    pub fn alive(&mut self) -> bool {
+        self.0.iter_mut().all(|c| matches!(c.try_wait(), Ok(None)))
+    }
+}
 
 impl Drop for Tunnels {
     fn drop(&mut self) {
@@ -77,7 +83,7 @@ fn forward(cmd: Vec<String>, local: u16, what: &str, tunnels: &mut Tunnels) -> R
             tunnels.0.push(child);
             return Ok(());
         }
-        std::thread::sleep(Duration::from_millis(150));
+        std::thread::sleep(Duration::from_millis(10));
     }
     let _ = child.kill();
     Err(t!("{} : le tunnel ne s’est pas ouvert en 20 s.", "{}: the tunnel did not open within 20 s.", what).into())
@@ -260,16 +266,7 @@ pub fn open(data: &Path, conn: &Value, write: bool, password: Option<String>, tu
         cfg.notice_callback(move |n| said.lock().unwrap().push(n.message().to_string()));
         let client = cfg.connect(pg_tls(p.tls)?)?;
         let mut db = Db::pg(client, notices, host, port);
-        // Without READ ONLY on the session, read-only would only hold inside explicit transactions.
-        let mut setup = format!("SET datestyle TO ISO; SET standard_conforming_strings TO on; SET statement_timeout TO {}", left * 1000);
-        if !write {
-            setup += "; SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY";
-        }
-        db.batch(&setup)?;
-        if let Some(s) = &p.schema {
-            let s = db.lit(s);
-            db.batch(&format!("SELECT set_config('search_path', {s}, false)"))?;
-        }
+        db.batch(&pg_setup(&db, &p, write, left))?;
         db.version = db.one("SHOW server_version")?.unwrap_or_default();
         return Ok(db);
     }
@@ -295,11 +292,43 @@ pub fn open(data: &Path, conn: &Value, write: bool, password: Option<String>, tu
     let mut db = Db::my(conn, host, port);
     db.version = db.one("SELECT VERSION()")?.unwrap_or_default();
     db.maria = db.version.to_lowercase().contains("mariadb");
+    my_setup(&mut db, write, left)?;
+    Ok(db)
+}
+
+fn pg_setup(db: &Db, p: &Params, write: bool, left: u64) -> String {
+    // Without READ ONLY on the session, read-only would only hold inside explicit transactions.
+    let mut setup = format!("SET datestyle TO ISO; SET standard_conforming_strings TO on; SET statement_timeout TO {}", left * 1000);
+    if !write {
+        setup += "; SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY";
+    }
+    if let Some(s) = &p.schema {
+        setup += &format!("; SELECT set_config('search_path', {}, false)", db.lit(s));
+    }
+    setup
+}
+
+fn my_setup(db: &mut Db, write: bool, left: u64) -> Res<()> {
     let _ = db.batch(&if db.maria { format!("SET SESSION max_statement_time = {left}") } else { format!("SET SESSION max_execution_time = {}", left * 1000) });
     if !write {
         db.batch("SET SESSION TRANSACTION READ ONLY")?;
     }
-    Ok(db)
+    Ok(())
+}
+
+// A kept session goes back to how `open` left it, whatever the previous request ran; an error means it is gone.
+pub fn reset(db: &mut Db, conn: &Value, write: bool) -> Res<()> {
+    let p = params(&str(conn, "type"), &str(conn, "params"))?;
+    let left = crate::left();
+    if db.kind == Kind::Pg {
+        let setup = pg_setup(db, &p, write, left);
+        db.reset_pg(&format!("ROLLBACK; SET SESSION AUTHORIZATION DEFAULT; RESET ALL; {setup}"))?;
+    } else {
+        db.reset_my()?;
+        my_setup(db, write, left)?;
+    }
+    db.notices.lock().unwrap().clear();
+    Ok(())
 }
 
 fn esc(s: &str) -> String {
