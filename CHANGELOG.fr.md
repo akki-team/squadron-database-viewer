@@ -1,3 +1,7 @@
+## 0.11.0 · 2026-12-08
+
+- Le bouton Bases de données n’apparaît que dans les projets qui ont une connexion, nouveaux projets compris, sans rien masquer à la main : liez une connexion à un projet dans Extensions › Bases de données pour y faire apparaître le bouton.
+
 ## 0.10.0 · 2026-12-07
 
 - Les tables et les requêtes répondent aussitôt après la première : sous Linux et macOS, chaque connexion garde sa session et son tunnel SSH ou Kubernetes ouverts 5 minutes, toujours en lecture seule quand elle doit l’être, et se reconnecte d’elle-même si elle a été coupée.
