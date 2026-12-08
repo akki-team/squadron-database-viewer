@@ -141,7 +141,15 @@ fn link(project: &str, id: &str, on: bool) -> Result<Value, String> {
 }
 
 fn changed() {
+    place_button();
     host::panel_post("main", &json!({ "type": "changed" }).to_string());
+}
+
+fn place_button() {
+    let mut folders: Vec<String> = all().into_iter().flat_map(|c| c.projects).collect();
+    folders.sort();
+    folders.dedup();
+    let _ = host::set_item_projects("db", &folders);
 }
 
 fn projects() -> Vec<Value> {
@@ -533,6 +541,13 @@ impl Extension for Db {
     fn on_event(name: String, agent: Option<Agent>, data: String) {
         if name == "options.changed" {
             post(json!({ "type": "options", "options": serde_json::from_str::<Value>(&data).unwrap_or_default() }));
+            return;
+        }
+        if name == "started" {
+            for (_, dir) in host::project_dirs().unwrap_or_default() {
+                migrate(&dir);
+            }
+            place_button();
             return;
         }
         if name != "panel.message" {

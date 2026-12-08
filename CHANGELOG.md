@@ -1,3 +1,7 @@
+## 0.11.0 · 2026-12-08
+
+- The Databases button shows only in the projects that have a connection, new projects included, with nothing to hide by hand: tie a connection to a project on the Extensions page to bring the button there.
+
 ## 0.10.0 · 2026-12-07
 
 - Tables and queries answer at once after the first one: on Linux and macOS each connection keeps its session and its SSH or Kubernetes tunnel open for 5 minutes, still read-only when it should be, and reconnects by itself when it was cut.
