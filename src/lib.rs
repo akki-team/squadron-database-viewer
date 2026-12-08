@@ -149,7 +149,9 @@ fn place_button() {
     let mut folders: Vec<String> = all().into_iter().flat_map(|c| c.projects).collect();
     folders.sort();
     folders.dedup();
-    let _ = host::set_item_projects("db", &folders);
+    if host::set_item_projects("db", &folders).is_err() {
+        host::set_timer(10);
+    }
 }
 
 fn projects() -> Vec<Value> {
@@ -543,7 +545,7 @@ impl Extension for Db {
             post(json!({ "type": "options", "options": serde_json::from_str::<Value>(&data).unwrap_or_default() }));
             return;
         }
-        if name == "started" {
+        if name == "started" || name == "timer" {
             for (_, dir) in host::project_dirs().unwrap_or_default() {
                 migrate(&dir);
             }

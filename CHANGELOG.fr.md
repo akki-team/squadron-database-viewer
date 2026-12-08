@@ -1,6 +1,6 @@
 ## 0.11.0 · 2026-12-08
 
-- Le bouton Bases de données n’apparaît que dans les projets qui ont une connexion, nouveaux projets compris, sans rien masquer à la main : liez une connexion à un projet dans la page Extensions pour y faire apparaître le bouton.
+- Le bouton Bases de données n’apparaît que dans les projets qui ont une connexion, nouveaux projets compris, sans rien masquer à la main : liez une connexion à un projet dans Extensions › Bases de données pour y faire apparaître le bouton.
 
 ## 0.10.0 · 2026-12-07
 
