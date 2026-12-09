@@ -312,6 +312,10 @@ fn shared(kind: &str, m: &Value) -> Option<Result<Value, String>> {
                 json!({ "type": kind, "items": r["items"] })
             }
             "ssh-hosts" | "ssh-keys" => json!({ "type": kind, "items": engine(json!({ "action": kind }))?["items"] }),
+            "dirs" => {
+                let r = engine(json!({ "action": "dirs", "paths": m["paths"], "reveal": m["reveal"] }))?;
+                json!({ "type": "dirs", "home": r["home"], "downloads": r["downloads"], "dirs": r["dirs"], "open": r["open"] })
+            }
             _ => {
                 let mut r = json!({ "action": "kube" });
                 for k in ["level", "context", "namespace", "resource"] {
@@ -322,7 +326,7 @@ fn shared(kind: &str, m: &Value) -> Option<Result<Value, String>> {
             }
         })
     };
-    ["test", "databases", "schemas", "ssh-hosts", "ssh-keys", "kube"].contains(&kind).then(run)
+    ["test", "databases", "schemas", "ssh-hosts", "ssh-keys", "kube", "dirs"].contains(&kind).then(run)
 }
 
 fn page(kind: &str, m: &Value) -> Result<Value, String> {

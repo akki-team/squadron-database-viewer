@@ -57,9 +57,12 @@ const S = {
   setNull: ['Mettre à NULL', 'Set NULL'], apply: ['Appliquer', 'Apply'], copyValue: ['Copier la valeur', 'Copy the value'], copyRow: ['Copier la ligne', 'Copy the row'],
   filterBy: ['Filtrer', 'Filter'], openRef: ['Ouvrir la ligne référencée', 'Open the referenced row'],
   copyManual: ['Le panneau n’a pas accès au presse-papiers : le texte est sélectionné, Ctrl+C pour le copier.', 'The panel cannot reach the clipboard: the text is selected, press Ctrl+C.'],
-  exportTitle: ['Exporter tout le résultat, sans la limite de 1 000 lignes', 'Export the whole result, without the 1,000-row limit'],
-  folder: ['Dossier (vide : Téléchargements)', 'Folder (empty: Downloads)'], fileName: ['Nom du fichier', 'File name'], doExport: ['Exporter', 'Export'],
-  exported: [(p, n, part) => `${n} lignes écrites dans ${p}${part ? ' (arrêté à 105 s : fichier partiel)' : ''}`, (p, n, part) => `${n} rows written to ${p}${part ? ' (stopped at 105 s: partial file)' : ''}`],
+  exportTitle: ['Exporter tout le résultat', 'Export the whole result'], fmtLabel: ['Format', 'Format'], folderLabel: ['Dossier', 'Folder'],
+  folder: ['Dossier (vide : Téléchargements)', 'Folder (empty: Downloads)'], fileName: ['Nom du fichier', 'File name'], doExport: ['Exporter', 'Export'],
+  keptDir: ['· le dernier utilisé dans ce projet', '· last one used in this project'], change: ['Changer…', 'Change…'], toDownloads: ['Revenir à Téléchargements', 'Back to Downloads'],
+  exportTo: ['Exporter vers…', 'Export to…'], homeFolder: ['Dossier personnel', 'Home folder'], exportHere: ['Exporter ici', 'Export here'], noFolder: ['Aucun dossier', 'No folder'],
+  exporting: ['Export en cours…', 'Exporting…'], copyPath: ['Copier le chemin', 'Copy path'], exportAgain: ['Exporter à nouveau', 'Export again'], backTo: ['Retour', 'Back'],
+  exported: [(n, part) => `${n} ligne${n > 1 ? 's' : ''} écrite${n > 1 ? 's' : ''}${part ? ' (arrêté à 105 s : fichier partiel)' : ''}`, (n, part) => `${n} row${n === 1 ? '' : 's'} written${part ? ' (stopped at 105 s: partial file)' : ''}`],
   importTitle: ['Importer un CSV dans cette table : en-tête = noms des colonnes, séparateur deviné, tout ou rien', 'Import a CSV into this table: header = column names, separator guessed, all or nothing'],
   pasteCsv: ['…ou collez le contenu ici', '…or paste its content here'], emptyNull: ['Champ vide = NULL', 'Empty field = NULL'], doImport: ['Importer', 'Import'],
   imported: [(n) => `${n} lignes importées.`, (n) => `${n} rows imported.`], tooBig: ['Fichier de plus de 8 Mo : demandez l’import à un agent.', 'File over 8 MB: ask an agent for the import.'],
@@ -161,7 +164,7 @@ const tunneled = (c) => !!(c && ((c.ssh && c.ssh.host) || (c.k8s && c.k8s.resour
 
 const send = (type, extra = {}) => squadron.send({ ...extra, type, to: me, lang: fr ? 'fr' : 'en' })
 
-const state = { order: [], drag: null, conns: null, trees: {}, open: {}, tabs: [], active: null, filter: '', selected: '', consoles: {}, schemas: {}, menu: null, pending: [], masks: {} }
+const state = { order: [], drag: null, conns: null, trees: {}, open: {}, tabs: [], active: null, filter: '', selected: '', consoles: {}, schemas: {}, menu: null, pending: [], masks: {}, dirs: {}, home: '', downloads: '', exportDir: '' }
 const MASK = '••••••'
 const SECRET = /password|passwd|secret|token|apikey|privatekey|credential|iban|creditcard|cardnumber/
 const SECRET_WORD = /^(pwd|pass|otp|totp|ssn|cvv|cvc|salt|pin)$/
@@ -328,13 +331,27 @@ function menuAt(button, items) {
 addEventListener('mousedown', (e) => state.menu && !state.menu.contains(e.target) && closeMenu())
 addEventListener('keydown', (e) => e.key === 'Escape' && closeMenu())
 addEventListener('blur', closeMenu)
+addEventListener('click', (e) => {
+  const t = tab(state.active)
+  if (t && t.panel === 'export' && !t.confirm && !e.target.closest('.popHost')) {
+    t.panel = null
+    render()
+  }
+})
+addEventListener('keydown', (e) => {
+  const t = tab(state.active)
+  if (e.key !== 'Escape' || state.menu || !t || t.panel !== 'export') return
+  if (t.ex && t.ex.browse) t.ex.browse = null
+  else t.panel = null
+  render()
+})
 
 
 function keepUi() {
   clearTimeout(uiTimer)
   uiTimer = setTimeout(() => {
     const tabs = state.tabs.filter((t) => t.kind !== 'form').map(({ key, kind, connId, n, schema, table, view, where, order, orderBy, limit, name, objKind, sig, zoom, tool }) => ({ key, kind, connId, n, schema, table, view, where, order, orderBy, limit, name, objKind, sig, zoom, tool }))
-    send('ui', { ui: { tabs, active: state.active, open: state.open, masks: state.masks, order: state.order } })
+    send('ui', { ui: { tabs, active: state.active, open: state.open, masks: state.masks, order: state.order, exportDir: state.exportDir } })
   }, 500)
 }
 
@@ -816,7 +833,7 @@ function resultGrid(t, set, i) {
       h('input', { type: 'search', className: 'find', placeholder: L('find'), value: g.find, oninput: (e) => { g.find = e.target.value; refreshGrid(t, view) } }),
       h('span', { className: 'grow' }),
       copyButton(view),
-      isRead(set.sql) && h('button', { onclick: () => { t.panel = t.panel === 'export' ? null : 'export'; t.exportSql = set.sql; render() } }, L('export')),
+      isRead(set.sql) && exportButton(t, { sql: t.exportSql, before: () => { t.exportSql = set.sql } }),
       h('button', { className: t.showValue ? 'on' : '', onclick: () => { t.showValue = !t.showValue; render() } }, L('value')),
       h('button', { onclick: () => { g.record = !g.record; render() } }, g.record ? L('grid') : L('record'))),
     e && h('div', { className: 'bar' },
@@ -828,7 +845,6 @@ function resultGrid(t, set, i) {
     e && confirmBar(e),
     e && e.note && h('p', { className: 'ok' }, e.note),
     e && e.error && h('p', { className: 'error' }, e.error),
-    t.panel === 'export' && exportPanel(t, { sql: t.exportSql }),
     gridView(e || t, view))
 }
 
@@ -1300,7 +1316,7 @@ function tableView(t) {
       h('span', { className: 'grow' }),
       t.view === 'rows' && autoSelect(t),
       h('button', { onclick: () => load(t), disabled: t.busy, title: 'F5' }, ic('refresh'), L('refresh')),
-      t.view === 'rows' && h('button', { className: t.panel === 'export' ? 'on' : '', onclick: toggle('export') }, ic('dl'), L('export')),
+      t.view === 'rows' && exportButton(t, { table: true }),
       t.view === 'rows' && writable && h('button', { className: t.panel === 'import' ? 'on' : '', onclick: toggle('import') }, ic('ul'), L('import')),
       t.view === 'rows' && writable && h('button', { className: t.panel === 'generate' ? 'on' : '', onclick: toggle('generate') }, ic('sparkle'), L('generate2'))),
     t.view === 'rows' ? rowsView(t) : t.view === 'structure' ? structureView(t) : ddlView(t, t.ddl),
@@ -1331,7 +1347,6 @@ function rowsView(t) {
       h('span', { className: 'kw' }, 'ORDER BY'), orderEd ? orderEd.host : null,
       r && h('button', { onclick: (e) => filterMenu(e.currentTarget, t, r) }, ic('plus'), L('addFilter')),
       (t.where || t.orderBy || (t.order || []).length > 0) && h('button', { title: L('clearFilters'), onclick: () => { t.where = ''; t.orderBy = ''; t.order = []; apply() } }, L('clear'))),
-    t.panel === 'export' && exportPanel(t, { table: true }),
     t.panel === 'import' && importPanel(t),
     t.panel === 'generate' && generatePanel(t),
     confirmBar(t),
@@ -1392,32 +1407,100 @@ function valuesMenu(t, items) {
   ])
 }
 
-function exportPanel(t, { sql, table }) {
-  const ex = (t.ex ||= { format: 'csv;', dir: '', name: table ? t.table : 'resultat' })
-  const formats = [['csv;', 'CSV ; (Excel FR)'], ['csv,', 'CSV ,'], ['tsv', 'TSV'], ['json', 'JSON'], ['sql', 'SQL INSERT'], ['md', 'Markdown']]
-  const go = () => {
+const FORMATS = [['csv;', 'CSV ;', ['Excel en français', 'Excel (FR)']], ['csv,', 'CSV ,', ['Excel en anglais', 'Excel (EN)']], ['tsv', 'TSV', ['Tabulations', 'Tabs']], ['json', 'JSON', ['Tableau d’objets', 'Array of objects']], ['sql', 'SQL', ['INSERT INTO', 'INSERT INTO']], ['md', 'Markdown', ['Tableau', 'Table']]]
+const extOf = (f) => (f.startsWith('csv') ? 'csv' : f)
+const tilde = (p) => (state.home && p.startsWith(state.home) ? '~' + p.slice(state.home.length) : p)
+
+function askDirs(paths, reveal = '') {
+  send('dirs', { paths, reveal })
+}
+
+function exportButton(t, opts) {
+  const open = t.panel === 'export'
+  return h('span', { className: 'popHost' },
+    h('button', { className: open ? 'on' : '', onclick: () => { opts.before?.(); t.panel = open ? null : 'export'; if (t.ex) t.ex.browse = null; render() } }, ic('dl'), L('export')),
+    open && exportPop(t, opts))
+}
+
+function exportPop(t, { sql, table }) {
+  const ex = (t.ex ||= { format: 'csv;', name: table ? t.table : 'resultat', browse: null, openDirs: new Set() })
+  if (!state.home && !state.dirsAsked) {
+    state.dirsAsked = true
+    askDirs([])
+  }
+  const run = (dir) => {
     const [format, sep] = ex.format.startsWith('csv') ? ['csv', ex.format.slice(3)] : [ex.format, '']
-    const msg = { id: t.connId, format, sep, dir: ex.dir.trim(), name: ex.name.trim(), tab: t.key }
+    const msg = { id: t.connId, format, sep, dir, name: ex.name.trim(), tab: t.key }
     if (table) Object.assign(msg, { schema: t.schema, table: t.table, where: t.where || '', order: t.order || [], orderBy: t.orderBy || '' })
     else msg.sql = sql
-    const run = (confirm) => {
+    const go = (confirm) => {
       t.exporting = true
-      t.exportNote = t.error = ''
+      t.exported = null
+      t.error = ''
       send('export', { ...msg, confirm })
       render()
     }
-    if (table) run('')
-    else ask(t, true, run, sql)
+    if (table) go('')
+    else ask(t, true, go, sql)
   }
-  return h('div', { className: 'panelBox' },
-    h('div', { className: 'muted' }, L('exportTitle')),
-    h('div', { className: 'bar' },
-      h('select', { onchange: (e) => { ex.format = e.target.value } }, formats.map(([v, label]) => h('option', { value: v, selected: ex.format === v ? 'selected' : null }, label))),
-      h('input', { value: ex.dir, placeholder: L('folder'), oninput: (e) => { ex.dir = e.target.value } }),
-      h('input', { value: ex.name, placeholder: L('fileName'), className: 'short2', oninput: (e) => { ex.name = e.target.value } }),
-      h('button', { className: 'primary', disabled: t.exporting, onclick: go }, t.exporting ? L('loading') : L('doExport')),
-      h('button', { title: L('close'), onclick: () => { t.panel = null; render() } }, '×')),
-    t.exportNote && h('p', { className: 'ok' }, t.exportNote, ' ', h('button', { className: 'mini', onclick: () => copy(t.exportPath) }, L('copy'))))
+  const close = h('button', { className: 'iconBtn', title: L('close'), onclick: () => { t.panel = null; render() } }, ic('x'))
+  if (ex.browse) return h('div', { className: 'exportPop' },
+    h('div', { className: 'popHead' }, h('button', { className: 'iconBtn', title: L('backTo'), onclick: () => { ex.browse = null; render() } }, ic('back')), h('strong', {}, L('exportTo')), h('span', { className: 'grow' }), close),
+    h('div', {}, h('div', { className: 'popLabel' }, L('homeFolder')), folderTree(ex)),
+    h('div', { className: 'popPick' }, ic('schema'), h('code', { title: ex.browse }, h('span', { dir: 'ltr' }, tilde(ex.browse))),
+      h('button', { className: 'primary', disabled: t.exporting, onclick: () => {
+        state.exportDir = ex.browse === state.downloads ? '' : ex.browse
+        keepUi()
+        run(ex.browse)
+        ex.browse = null
+      } }, ic('dl'), L('exportHere'))))
+  const dir = state.exportDir || state.downloads || ''
+  const file = t.exported && t.exported.path
+  return h('div', { className: 'exportPop' },
+    h('div', { className: 'popHead' }, h('strong', {}, L('exportTitle')), h('span', { className: 'grow' }), close),
+    h('div', {}, h('div', { className: 'popLabel' }, L('fmtLabel')),
+      h('div', { className: 'fmtTiles' }, FORMATS.map(([k, label, hint]) => h('button', { className: ex.format === k ? 'on' : '', title: L2(hint), onclick: () => { ex.format = k; t.exported = null; render() } }, label)))),
+    h('div', {}, h('div', { className: 'popLabel' }, L('folderLabel'), state.exportDir && h('small', {}, L('keptDir'))),
+      h('div', { className: 'dirField' }, ic('schema'), h('code', { title: dir }, h('span', { dir: 'ltr' }, tilde(dir))),
+        state.exportDir && h('button', { className: 'iconBtn', title: L('toDownloads'), onclick: () => { state.exportDir = ''; keepUi(); render() } }, ic('refresh')),
+        h('button', { className: 'small', onclick: () => {
+          ex.browse = state.exportDir || state.downloads || state.home
+          state.revealPick = true
+          askDirs([...ex.openDirs], ex.browse)
+          render()
+        } }, L('change')))),
+    h('div', {}, h('div', { className: 'popLabel' }, L('fileName')),
+      h('span', { className: 'suffixed' }, h('input', { value: ex.name, spellcheck: false, oninput: (e) => { ex.name = e.target.value } }), h('span', {}, '.' + extOf(ex.format)))),
+    file
+      ? h('div', { className: 'exportDone' },
+          h('div', { className: 'doneRow' }, ic('check'), L('exported', t.exported.rows, t.exported.partial)),
+          h('code', {}, tilde(file)),
+          h('div', { className: 'doneRow' }, h('button', { className: 'small', onclick: () => copy(file) }, L('copyPath')), h('span', { className: 'grow' }), h('button', { className: 'small', onclick: () => { t.exported = null; render() } }, L('exportAgain'))))
+      : h('button', { className: 'primary', disabled: t.exporting, onclick: () => run(state.exportDir) }, ic('dl'), t.exporting ? L('exporting') : L('doExport')))
+}
+
+function folderTree(ex) {
+  const rows = []
+  const walk = (dir, depth) => {
+    for (const d of state.dirs[dir] || []) {
+      const open = ex.openDirs.has(d.path)
+      const fold = (e) => {
+        e.stopPropagation()
+        if (open) ex.openDirs.delete(d.path)
+        else {
+          ex.openDirs.add(d.path)
+          if (!state.dirs[d.path]) askDirs([d.path])
+        }
+        render()
+      }
+      rows.push(h('div', { className: 'node' + (ex.browse === d.path ? ' picked' : ''), style: `padding-left:${6 + depth * 16}px`, onclick: () => { ex.browse = d.path; render() }, ondblclick: d.kids ? fold : null },
+        h('span', { className: 'caret', onclick: d.kids ? fold : null }, d.kids ? ic(open ? 'down' : 'chev', 'tiny') : null),
+        h('span', { className: 'icon' }, ic('schema')), h('span', { className: 'label' }, d.name)))
+      if (open) walk(d.path, depth + 1)
+    }
+  }
+  if (state.home) walk(state.home, 0)
+  return h('div', { className: 'folderTree' }, rows.length ? rows : h('div', { className: 'hint pad' }, state.home ? L('noFolder') : L('loading')))
 }
 
 function importPanel(t) {
@@ -2404,10 +2487,18 @@ function render() {
   const app = document.getElementById('app')
   if (state.conns === null) return app.replaceChildren(h('p', { className: 'muted pad' }, L('loading')))
   const scroll = document.querySelector('.tree')?.scrollTop
+  const folders = document.querySelector('.folderTree')?.scrollTop
   const focus = document.activeElement
   const keep = focus && focus.closest && focus.closest('.cm-editor') ? focus : null
   app.replaceChildren(sidebar(), main())
   if (scroll) document.querySelector('.tree').scrollTop = scroll
+  const tree = document.querySelector('.folderTree')
+  if (tree && folders) tree.scrollTop = folders
+  const picked = tree?.querySelector('.picked')
+  if (picked && state.revealPick) {
+    picked.scrollIntoView({ block: 'center' })
+    state.revealPick = false
+  }
   if (keep && document.contains(keep)) keep.focus()
   stick()
 }
@@ -2461,6 +2552,7 @@ squadron.on((msg) => {
       state.open = ui.open || {}
       state.masks = ui.masks || {}
       state.order = ui.order || []
+      state.exportDir = ui.exportDir || ''
       // 0.1.0 had one console per connection, keyed `console:<id>`.
       state.tabs = (ui.tabs || []).filter((x) => conn(x.connId)).map((x) => ({ ...x, n: x.n || 1, key: x.kind === 'console' ? `console:${x.connId}:${x.n || 1}` : x.key, edits: { upd: {}, ins: [], del: [] }, g: { sel: new Set(), cell: null, record: false, find: '' } }))
       const keys = state.tabs.map((x) => x.key)
@@ -2626,11 +2718,17 @@ squadron.on((msg) => {
         load(t)
       }
       return
+    case 'dirs':
+      state.home = msg.home
+      state.downloads = msg.downloads
+      Object.assign(state.dirs, msg.dirs)
+      for (const x of state.tabs) if (x.ex && x.ex.browse) for (const p of msg.open || []) x.ex.openDirs.add(p)
+      return render()
     case 'exported':
       if (t) {
         t.exporting = false
-        t.exportPath = msg.result.path
-        t.exportNote = L('exported', msg.result.path, msg.result.rows, msg.result.partial)
+        t.exported = msg.result
+        if (t.panel !== 'export') toast(L('exported', msg.result.rows, msg.result.partial))
       }
       return render()
     case 'values':

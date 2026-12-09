@@ -1,3 +1,7 @@
+## 0.12.0 · 2026-12-09
+
+- Exporter… ouvre une carte sous son bouton au lieu d’une rangée de champs au-dessus de la grille : choisissez le format, puis le dossier dans l’arborescence de votre dossier personnel, sans taper de chemin. Le dossier choisi revient à chaque export dans le projet, jusqu’au retour à Téléchargements ; la carte montre ensuite le fichier écrit, avec un bouton pour copier son chemin.
+
 ## 0.11.0 · 2026-12-08
 
 - Le bouton Bases de données n’apparaît que dans les projets qui ont une connexion, nouveaux projets compris, sans rien masquer à la main : liez une connexion à un projet dans Extensions › Bases de données pour y faire apparaître le bouton.

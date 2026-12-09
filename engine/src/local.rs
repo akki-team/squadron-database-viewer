@@ -2,7 +2,7 @@ use crate::db::Res;
 use crate::{ok, str};
 use serde_json::{Map, Value, json};
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 pub fn items(list: Vec<String>) -> Map<String, Value> {
@@ -179,6 +179,48 @@ pub fn kube(req: &Value) -> Res<Map<String, Value>> {
     }
 }
 
+fn subdirs(dir: &Path) -> Vec<PathBuf> {
+    let mut list: Vec<PathBuf> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| !e.file_name().to_string_lossy().starts_with('.'))
+        .map(|e| e.path())
+        .filter(|p| p.is_dir())
+        .collect();
+    list.sort_by_key(|p| p.file_name().map(|n| n.to_string_lossy().to_lowercase()));
+    list
+}
+
+pub fn dirs(home: &Path, downloads: &Path, paths: &[String], reveal: &str) -> Map<String, Value> {
+    let mut wanted: Vec<PathBuf> = vec![home.to_path_buf()];
+    let mut open = Vec::new();
+    let reveal = PathBuf::from(reveal);
+    if reveal.starts_with(home) {
+        let mut p = reveal.parent();
+        while let Some(dir) = p.filter(|d| d.starts_with(home) && *d != home) {
+            open.push(dir.display().to_string());
+            wanted.push(dir.to_path_buf());
+            p = dir.parent();
+        }
+    }
+    wanted.extend(paths.iter().map(PathBuf::from).filter(|p| p.starts_with(home)));
+    let mut listed = Map::new();
+    for dir in wanted {
+        let items: Vec<Value> = subdirs(&dir)
+            .into_iter()
+            .map(|p| json!({ "name": p.file_name().map(|n| n.to_string_lossy().into_owned()), "path": p.display().to_string(), "kids": !subdirs(&p).is_empty() }))
+            .collect();
+        listed.insert(dir.display().to_string(), json!(items));
+    }
+    let mut r = ok();
+    r.insert("home".into(), json!(home.display().to_string()));
+    r.insert("downloads".into(), json!(downloads.display().to_string()));
+    r.insert("dirs".into(), Value::Object(listed));
+    r.insert("open".into(), json!(open));
+    r
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -234,5 +276,22 @@ mod tests {
         let deploy = json!({ "spec": { "template": { "spec": { "containers": [{ "ports": [{ "containerPort": 8080 }] }] } } } });
         assert_eq!(ports(&deploy), ["8080"]);
         assert!(kube(&json!({ "level": "ports", "resource": "-v=9" })).is_err());
+    }
+
+    #[test]
+    fn folders_under_home() {
+        let h = temp("dirs");
+        for d in ["b/deep/er", "A", ".hidden", "b/x"] {
+            std::fs::create_dir_all(h.join(d)).unwrap();
+        }
+        std::fs::write(h.join("file.txt"), "").unwrap();
+        let s = |p: PathBuf| p.display().to_string();
+        let r = dirs(&h, &h.join("A"), &[s(h.join("b")), "/etc".into()], &s(h.join("b/deep/er")));
+        let names = |k: &str| r["dirs"][k].as_array().unwrap().iter().map(|i| (i["name"].as_str().unwrap().to_string(), i["kids"].as_bool().unwrap())).collect::<Vec<_>>();
+        assert_eq!(names(&s(h.clone())), [("A".into(), false), ("b".into(), true), ("config.d".into(), false)]);
+        assert_eq!(names(&s(h.join("b"))), [("deep".into(), true), ("x".into(), false)]);
+        assert_eq!(names(&s(h.join("b/deep"))), [("er".into(), false)]);
+        assert!(r["dirs"].get("/etc").is_none());
+        assert_eq!(r["open"], json!([s(h.join("b/deep")), s(h.join("b"))]));
     }
 }

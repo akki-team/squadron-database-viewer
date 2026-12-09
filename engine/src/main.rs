@@ -102,6 +102,10 @@ pub fn handle_with(data: &Path, req: &Value, warm: Option<&mut warm::Slot<warm::
         "ssh-hosts" => return Ok(local::items(local::ssh_hosts(&link::home().join(".ssh")))),
         "ssh-keys" => return Ok(local::items(local::ssh_keys(&link::home().join(".ssh")))),
         "kube" => return local::kube(req),
+        "dirs" => {
+            let paths: Vec<String> = req["paths"].as_array().into_iter().flatten().filter_map(|p| p.as_str().map(str::to_string)).collect();
+            return Ok(local::dirs(&link::home(), &actions::downloads(), &paths, &str(req, "reveal")));
+        }
         _ => {}
     }
     let kind = str(conn, "type");
