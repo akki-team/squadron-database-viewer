@@ -1,3 +1,7 @@
+## 0.12.1 · 2026-12-10
+
+- A new logo: a teal stack of disks, easier to tell apart from the blue Jira, Azure and Bitbucket ones.
+
 ## 0.12.0 · 2026-12-09
 
 - Export… opens a card under its button: pick the format, then the folder in a tree of your home folder, without typing a path. The card then shows the file written, with a button to copy its path.

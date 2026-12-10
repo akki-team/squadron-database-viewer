@@ -1,3 +1,7 @@
+## 0.12.1 · 2026-12-10
+
+- Un nouveau logo : une pile de disques sarcelle, plus facile à distinguer des logos bleus de Jira, Azure et Bitbucket.
+
 ## 0.12.0 · 2026-12-09
 
 - Exporter… ouvre une carte sous son bouton : choisissez le format, puis le dossier dans l’arborescence de votre dossier personnel, sans taper de chemin. La carte montre ensuite le fichier écrit, avec un bouton pour copier son chemin.
