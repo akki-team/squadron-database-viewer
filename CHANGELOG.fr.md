@@ -1,6 +1,7 @@
 ## 0.12.0 · 2026-12-09
 
-- Exporter… ouvre une carte sous son bouton au lieu d’une rangée de champs au-dessus de la grille : choisissez le format, puis le dossier dans l’arborescence de votre dossier personnel, sans taper de chemin. Le dossier choisi revient à chaque export dans le projet, jusqu’au retour à Téléchargements ; la carte montre ensuite le fichier écrit, avec un bouton pour copier son chemin.
+- Exporter… ouvre une carte sous son bouton : choisissez le format, puis le dossier dans l’arborescence de votre dossier personnel, sans taper de chemin. La carte montre ensuite le fichier écrit, avec un bouton pour copier son chemin.
+- Le dossier d’export choisi revient à chaque export dans le projet, jusqu’au retour à Téléchargements.
 
 ## 0.11.0 · 2026-12-08
 

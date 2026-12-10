@@ -1,6 +1,7 @@
 ## 0.12.0 · 2026-12-09
 
-- Export… opens a card under its button instead of a row of fields above the grid: pick the format, then the folder in a tree of your home folder, without typing a path. The folder you pick comes back at every export in the project, until you go back to Downloads; the card then shows the file written, with a button to copy its path.
+- Export… opens a card under its button: pick the format, then the folder in a tree of your home folder, without typing a path. The card then shows the file written, with a button to copy its path.
+- The export folder you pick comes back at every export in the project, until you go back to Downloads.
 
 ## 0.11.0 · 2026-12-08
 
