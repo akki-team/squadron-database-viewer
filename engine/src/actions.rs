@@ -418,7 +418,7 @@ pub fn import(c: &mut Db, req: &Value) -> Res<Map<String, Value>> {
     Ok(r)
 }
 
-fn downloads() -> PathBuf {
+pub fn downloads() -> PathBuf {
     let home = home();
     if let Ok(text) = std::fs::read_to_string(home.join(".config/user-dirs.dirs")) {
         for line in text.lines() {
